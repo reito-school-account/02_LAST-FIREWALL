@@ -11,9 +11,8 @@ static const char* const LOBBY_ITEMS[LOBBY_ITEM_COUNT] =
 	"タイトルへ戻る"
 };
 
-static int cursor = 0;  //選んでいる項目
+static int cursor = 0;
 
-//ロビー画面：行き先を選ぶ。
 SceneId Lobby_Update(GameData* data)
 {
 	cursor = Ui_MoveCursor(cursor, LOBBY_ITEM_COUNT, GKEY_UP, GKEY_DOWN);
@@ -31,7 +30,6 @@ SceneId Lobby_Update(GameData* data)
 	return SCENE_LOBBY;
 }
 
-//描画関数
 void Lobby_Draw(const GameData* data)
 {
 	char text[64];

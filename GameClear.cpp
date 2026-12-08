@@ -2,7 +2,6 @@
 #include "ui.h"
 #include <stdio.h>
 
-//クリア画面：決定でロビーへ戻る。
 SceneId GameClear_Update(GameData* data)
 {
 	if (Ui_IsDecide())
@@ -12,7 +11,6 @@ SceneId GameClear_Update(GameData* data)
 	return SCENE_GAME_CLEAR;
 }
 
-//描画関数
 void GameClear_Draw(const GameData* data)
 {
 	char text[64];

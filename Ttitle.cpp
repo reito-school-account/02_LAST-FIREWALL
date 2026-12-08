@@ -1,7 +1,6 @@
 ﻿#include "Ttitle.h"
 #include "ui.h"
 
-//タイトル画面：決定でロビーへ、ESCで終了。
 SceneId Title_Update(GameData* data)
 {
 	if (Ui_IsDecide())
@@ -15,7 +14,6 @@ SceneId Title_Update(GameData* data)
 	return SCENE_TITLE;
 }
 
-//描画関数
 void Title_Draw(const GameData* data)
 {
 	Ui_CenterText(SCREEN_WIDTH / 2.0f, 220.0f, 80, "LAST FIREWALL", &COLOR_CYAN);

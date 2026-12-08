@@ -3,10 +3,8 @@
 #include <GSgraphics_util.h>
 #include <stdio.h>
 
-//ステージ選択画面
 static const char* const STAGE_NAMES[STAGE_COUNT] =
 {
-	//ステージ名
 	"BIOS廃棄区画",
 	"メモリ迷宮",
 	"ルーター回廊",
@@ -17,7 +15,6 @@ static const char* const STAGE_NAMES[STAGE_COUNT] =
 
 static int cursor = 0;
 
-//そのステージに出撃できるなら1を返す。stage は0から数える。
 static int IsStageUnlocked(const GameData* data, int stage)
 {
 	if (stage == 0)
@@ -27,7 +24,6 @@ static int IsStageUnlocked(const GameData* data, int stage)
 	return data->stageCleared[stage - 1];
 }
 
-//ステージ選択画面：左右で選び、解放済みなら出撃する。
 SceneId StageSelect_Update(GameData* data)
 {
 	cursor = Ui_MoveCursor(cursor, STAGE_COUNT, GKEY_LEFT, GKEY_RIGHT);
@@ -44,7 +40,6 @@ SceneId StageSelect_Update(GameData* data)
 	return SCENE_STAGE_SELECT;
 }
 
-//丸いステージを1つ描く。
 static void DrawStageNode(const GameData* data, int stage, float x, float y)
 {
 	GSvector2 center = { x, y };
@@ -60,6 +55,7 @@ static void DrawStageNode(const GameData* data, int stage, float x, float y)
 
 	snprintf(number, sizeof(number), "%d", stage + 1);
 	Ui_CenterText(x, y - 18.0f, 36, number, unlocked ? &COLOR_WHITE : &COLOR_GRAY);
+
 
 	if (data->stageCleared[stage])
 	{

@@ -6,8 +6,24 @@
 #include "GamePlay.h"
 #include "GameClear.h"
 #include "GameOver.h"
+#include "Log.h"
 
-//ゲーム開始時の状態にする。
+static const char* Scene_Name(SceneId scene)
+{
+	switch (scene)
+	{
+	case SCENE_TITLE:            return "Title";
+	case SCENE_LOBBY:            return "Main Menu";
+	case SCENE_STAGE_SELECT:     return "Stage Select";
+	case SCENE_CHARACTER_TUNING: return "Character Tuning";
+	case SCENE_GAME_PLAY:        return "Gameplay";
+	case SCENE_GAME_CLEAR:       return "Game Clear";
+	case SCENE_GAME_OVER:        return "Game Over";
+	case SCENE_QUIT:             return "Quit";
+	default:                     return "Unknown";
+	}
+}
+
 void Scene_Initialize(GameData* data)
 {
 	int i;
@@ -25,9 +41,9 @@ void Scene_Initialize(GameData* data)
 	}
 }
 
-//今の画面を更新し、返ってきた画面へ切り替える。
 void Scene_Update(GameData* data)
 {
+	const SceneId currentScene = data->scene;
 	SceneId nextScene = data->scene;
 
 	switch (data->scene)
@@ -42,10 +58,13 @@ void Scene_Update(GameData* data)
 	default:                                                               break;
 	}
 
+	if (nextScene != currentScene)
+	{
+		Log_Info("Scene changed: %s -> %s.", Scene_Name(currentScene), Scene_Name(nextScene));
+	}
 	data->scene = nextScene;
 }
 
-//今の画面を描画する。
 void Scene_Draw(const GameData* data)
 {
 	switch (data->scene)

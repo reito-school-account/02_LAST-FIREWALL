@@ -2,7 +2,6 @@
 #include "ui.h"
 #include <stdio.h>
 
-//本編はまだ作っていない。画面移動を確認するため、CとOで結果画面へ移る。
 SceneId GamePlay_Update(GameData* data)
 {
 	if (gsGetKeyTrigger(GKEY_C))

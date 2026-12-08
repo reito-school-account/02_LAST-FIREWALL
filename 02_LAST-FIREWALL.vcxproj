@@ -28,8 +28,10 @@
     <ClCompile Include="GameOver.cpp" />
     <ClCompile Include="GamePlay.cpp" />
     <ClCompile Include="Lobby.cpp" />
+    <ClCompile Include="Log.cpp" />
     <ClCompile Include="main.cpp" />
     <ClCompile Include="player.cpp" />
+    <ClCompile Include="Ranking_Database.cpp" />
     <ClCompile Include="scene.cpp" />
     <ClCompile Include="StageSelect.cpp" />
     <ClCompile Include="Ttitle.cpp" />
@@ -41,6 +43,7 @@
     <ClInclude Include="GameOver.h" />
     <ClInclude Include="GamePlay.h" />
     <ClInclude Include="Lobby.h" />
+    <ClInclude Include="Log.h" />
     <ClInclude Include="player.h" />
     <ClInclude Include="scene.h" />
     <ClInclude Include="StageSelect.h" />
@@ -170,7 +173,7 @@
   <!-- ソースはUTF-8で読む。C4828はShift-JISのgslibヘッダーのコメントで出る警告 -->
   <ItemDefinitionGroup>
     <ClCompile>
-      <AdditionalOptions>/utf-8 /wd4828 %(AdditionalOptions)</AdditionalOptions>
+      <AdditionalOptions>/source-charset:utf-8 /execution-charset:.932 /wd4828 %(AdditionalOptions)</AdditionalOptions>
     </ClCompile>
   </ItemDefinitionGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
