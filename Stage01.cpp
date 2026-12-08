@@ -1,39 +1,24 @@
 #include "Stage01.h"
+#include "ui.h"
 
 namespace
 {
-	const GSvector2 NORTH[] = { { 460, 110 }, { 460, 211 }, { 640, 211 } };
-	const GSvector2 EAST[] = { { 1220, 253 }, { 927, 253 }, { 927, 365 } };
-	const GSvector2 SOUTH[] = { { 820, 605 }, { 820, 501 }, { 640, 501 } };
-	const GSvector2 WEST[] = { { 60, 474 }, { 353, 474 }, { 353, 365 } };
-	const StageLane LANES[] = {
-		{ NORTH, 3, 2 },
-		{ EAST, 3, 2 },
-		{ SOUTH, 3, 2 },
-		{ WEST, 3, 2 }
+	const GSvector2 RELAY_POSITIONS[] = {
+		{ 640, 211 }, { 800, 365 }, { 640, 501 }, { 480, 365 }
 	};
 
-	constexpr size_t N = 0;
-	constexpr size_t E = 1;
-	constexpr size_t S = 2;
-	constexpr size_t W = 3;
 	constexpr EnemyKind V = EnemyKind::Virus;
 	constexpr EnemyKind R = EnemyKind::Runner;
 	constexpr EnemyKind B = EnemyKind::Brute;
 
-	const StageSpawn WAVE_ONE[] = {
-		{ N, V }, { W, V }, { N, V }, { S, V }, { E, V }, { W, V },
-		{ S, V }, { E, V }, { N, V }, { W, V }
+	const EnemyKind WAVE_ONE[] = {
+		V, V, V, V, V, V, V, V, V, V
 	};
-	const StageSpawn WAVE_TWO[] = {
-		{ E, R }, { S, V }, { E, V }, { N, R }, { W, V }, { N, V },
-		{ S, R }, { S, V }, { W, R }, { E, V }, { N, V }, { W, R },
-		{ S, V }, { E, R }
+	const EnemyKind WAVE_TWO[] = {
+		R, V, V, R, V, V, R, V, R, V, V, R, V, R
 	};
-	const StageSpawn WAVE_THREE[] = {
-		{ W, B }, { N, V }, { E, R }, { S, B }, { W, V }, { E, V },
-		{ N, R }, { N, B }, { S, R }, { W, R }, { S, V }, { E, B },
-		{ N, V }, { W, B }, { E, R }, { S, V }, { N, R }, { S, B }
+	const EnemyKind WAVE_THREE[] = {
+		B, V, R, B, V, V, R, B, R, R, V, B, V, B, R, V, R, B
 	};
 
 	const StageWave WAVES[] = {
@@ -44,10 +29,10 @@ namespace
 }
 
 const StageDefinition BIOS_DISPOSAL_STAGE = {
-	{ 44, 96, 1236, 620 },
-	{ 640, 365 },
+	{ 0, 0, SCREEN_WIDTH, SCREEN_HEIGHT },
+	{ SCREEN_WIDTH / 2.0f, SCREEN_HEIGHT / 2.0f },
 	{ 600, 405 },
 	100,
-	LANES, sizeof(LANES) / sizeof(LANES[0]),
+	RELAY_POSITIONS, sizeof(RELAY_POSITIONS) / sizeof(RELAY_POSITIONS[0]),
 	WAVES, sizeof(WAVES) / sizeof(WAVES[0])
 };

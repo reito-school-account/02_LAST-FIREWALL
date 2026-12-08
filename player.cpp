@@ -1,12 +1,30 @@
-#include "player.h"
+﻿#include "player.h"
 
 #include "ui.h"
 #include <GSgraphics_util.h>
 #include <cmath>
 
+const char PLAYER_NAME[] = "ディフェンダー";
+
+// ディフェンダーの調整値。距離はピクセル、時間は秒。
+const float PLAYER_ATTACK_RANGE = 220.0f;     // 自機から敵の中心までの攻撃射程
+const float PLAYER_COLLISION_RADIUS = 12.0f;  // 敵との接触判定と画面端の余白に使う半径
+const int PLAYER_EXP_PER_KILL = 10;           // 敵を1体倒したときに得る経験値
+const int PLAYER_EXP_PER_LEVEL = 50;          // 1レベル上がるのに必要な経験値（1以上）
+
 namespace
 {
-	constexpr float PLAYER_RADIUS = 12.0f;
+	// 強化Lv 0で出撃したときの初期性能
+	constexpr int BASE_MAX_HP = 100;                    // 最大HP。出撃時は満タン
+	constexpr float BASE_MOVE_SPEED = 235.0f;           // 移動速度（ピクセル/秒）
+	constexpr int BASE_ATTACK_POWER = 12;               // 攻撃1回あたりのダメージ
+	constexpr float ATTACK_INTERVAL_SECONDS = 0.24f;     // 攻撃してから次の攻撃までの時間
+	constexpr float DAMAGE_IMMUNITY_SECONDS = 0.65f;     // 被弾してから次のダメージを受けるまでの時間
+
+	// 対応する強化Lvが1上がるごとの加算値
+	constexpr int MAX_HP_PER_UPGRADE = 15;              // 最大HPの増加量
+	constexpr float MOVE_SPEED_PER_UPGRADE = 22.0f;     // 移動速度の増加量（ピクセル/秒）
+	constexpr int ATTACK_POWER_PER_UPGRADE = 3;         // 攻撃1回あたりのダメージ増加量
 
 	float ClampPosition(float value, float low, float high)
 	{
@@ -18,7 +36,11 @@ namespace
 
 PlayerStats Player_MakeStats(int hpLevel, int speedLevel, int attackLevel)
 {
-	return { 100 + hpLevel * 15, 235.0f + speedLevel * 18.0f, 12 + attackLevel * 3 };
+	return {
+		BASE_MAX_HP + hpLevel * MAX_HP_PER_UPGRADE,
+		BASE_MOVE_SPEED + speedLevel * MOVE_SPEED_PER_UPGRADE,
+		BASE_ATTACK_POWER + attackLevel * ATTACK_POWER_PER_UPGRADE
+	};
 }
 
 void Player_Reset(Player& player, GSvector2 spawn, PlayerStats stats)
@@ -41,13 +63,14 @@ void Player_Update(Player& player, const GSrect& bounds, float deltaSeconds)
 	const float dx = static_cast<float>(right - left);
 	const float dy = static_cast<float>(down - up);
 	const float length = std::sqrt(dx * dx + dy * dy);
-	if (length == 0.0f) return;
 
-	const float travel = player.stats.moveSpeed * deltaSeconds / length;
+	const float travel = length > 0.0f ? player.stats.moveSpeed * deltaSeconds / length : 0.0f;
+	const float insetX = std::fmin(PLAYER_COLLISION_RADIUS, (bounds.right - bounds.left) * 0.5f);
+	const float insetY = std::fmin(PLAYER_COLLISION_RADIUS, (bounds.bottom - bounds.top) * 0.5f);
 	player.position.x = ClampPosition(player.position.x + dx * travel,
-		bounds.left + PLAYER_RADIUS, bounds.right - PLAYER_RADIUS);
+		bounds.left + insetX, bounds.right - insetX);
 	player.position.y = ClampPosition(player.position.y + dy * travel,
-		bounds.top + PLAYER_RADIUS, bounds.bottom - PLAYER_RADIUS);
+		bounds.top + insetY, bounds.bottom - insetY);
 }
 
 bool Player_WantsToAttack(const Player& player)
@@ -57,7 +80,7 @@ bool Player_WantsToAttack(const Player& player)
 
 void Player_OnAttack(Player& player)
 {
-	player.attackCooldown = 0.24f;
+	player.attackCooldown = ATTACK_INTERVAL_SECONDS;
 }
 
 void Player_TakeDamage(Player& player, int damage)
@@ -66,7 +89,7 @@ void Player_TakeDamage(Player& player, int damage)
 
 	player.hp -= damage;
 	if (player.hp < 0) player.hp = 0;
-	player.damageCooldown = 0.65f;
+	player.damageCooldown = DAMAGE_IMMUNITY_SECONDS;
 }
 
 void Player_Draw(const Player& player)

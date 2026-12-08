@@ -3,6 +3,18 @@
 #include "StageRun.h"
 
 static StageRun stageRun;
+static int stageWidth = SCREEN_WIDTH;
+static int stageHeight = SCREEN_HEIGHT;
+
+void GamePlay_Resize(int width, int height)
+{
+	stageWidth = width;
+	stageHeight = height;
+	if (stageRun.definition != nullptr)
+	{
+		StageRun_Resize(stageRun, width, height);
+	}
+}
 
 bool GamePlay_Enter(const GameData* data)
 {
@@ -12,6 +24,7 @@ bool GamePlay_Enter(const GameData* data)
 	const PlayerStats stats = Player_MakeStats(data->upgradeLevel[UPGRADE_HP],
 		data->upgradeLevel[UPGRADE_SPEED], data->upgradeLevel[UPGRADE_ATTACK]);
 	StageRun_Begin(stageRun, *definition, stats);
+	StageRun_Resize(stageRun, stageWidth, stageHeight);
 	return true;
 }
 

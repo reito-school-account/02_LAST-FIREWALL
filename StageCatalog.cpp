@@ -12,12 +12,12 @@ namespace
 	};
 
 	const StageEntry STAGES[] = {
-		{ "BIOS廃棄区画", &BIOS_DISPOSAL_STAGE },
-		{ "メモリ迷宮", nullptr },
-		{ "ルーター回廊", nullptr },
-		{ "冷却炉ネットワーク", nullptr },
-		{ "クラウド要塞", nullptr },
-		{ "コア侵食領域", nullptr }
+		{ "BIOS GATE", &BIOS_DISPOSAL_STAGE },
+		{ "カーネルウェイ", nullptr },
+		{ "OSロビー", nullptr },
+		{ "ルーター基地局", nullptr },
+		{ "サーバーセンター", nullptr },
+		{ "最後の壁", nullptr }
 	};
 	static_assert(sizeof(STAGES) / sizeof(STAGES[0]) == STAGE_COUNT, "Stage count mismatch");
 }

@@ -11,24 +11,9 @@ enum class EnemyKind
 	Brute
 };
 
-struct StageLane
-{
-	// Points must be inside the arena. Each track segment follows a horizontal or vertical line.
-	// The final segment connects the last point to the core.
-	const GSvector2* points;
-	size_t pointCount;
-	size_t relayPoint;
-};
-
-struct StageSpawn
-{
-	size_t lane;
-	EnemyKind kind;
-};
-
 struct StageWave
 {
-	const StageSpawn* spawns;
+	const EnemyKind* spawns;
 	size_t spawnCount;
 	float spawnInterval;
 	float preparationSeconds;
@@ -40,8 +25,8 @@ struct StageDefinition
 	GSvector2 core;
 	GSvector2 playerSpawn;
 	int coreHp;
-	const StageLane* lanes;
-	size_t laneCount;
+	const GSvector2* relayPositions;
+	size_t relayCount;
 	const StageWave* waves;
 	size_t waveCount;
 };

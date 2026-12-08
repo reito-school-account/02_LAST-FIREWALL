@@ -3,6 +3,12 @@
 
 #include <gslib.h>
 
+extern const char PLAYER_NAME[];
+extern const float PLAYER_ATTACK_RANGE;
+extern const float PLAYER_COLLISION_RADIUS;
+extern const int PLAYER_EXP_PER_KILL;
+extern const int PLAYER_EXP_PER_LEVEL;
+
 struct PlayerStats
 {
 	int maxHp;
@@ -15,6 +21,7 @@ struct Player
 	GSvector2 position;
 	PlayerStats stats;
 	int hp;
+	int experience;
 	float attackCooldown;
 	float damageCooldown;
 };

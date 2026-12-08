@@ -9,6 +9,7 @@
 #include <GSinput.h>
 #include <GSframetimer.h>
 #include "scene.h"
+#include "GamePlay.h"
 #include "ui.h"
 #include "Log.h"
 #include "font.h"
@@ -17,6 +18,8 @@
 static GameData gameData;
 static int gslibInitialized = 0;
 static constexpr double GAME_FPS = 60.0;
+static int clientWidth = SCREEN_WIDTH;
+static int clientHeight = SCREEN_HEIGHT;
 
 //ウィンドウを画面中央に配置する
 static void CenterWindow(HWND window)
@@ -49,6 +52,15 @@ static void CenterWindow(HWND window)
 // ウィンドウのクライアント領域のサイズ
 static void Display(void)
 {
+	if (gameData.scene == SCENE_GAME_PLAY)
+	{
+		glViewport(0, 0, clientWidth, clientHeight);
+	}
+	else
+	{
+		glViewport((clientWidth - SCREEN_WIDTH) / 2, (clientHeight - SCREEN_HEIGHT) / 2,
+			SCREEN_WIDTH, SCREEN_HEIGHT);
+	}
 	glClearColor(0.04f, 0.06f, 0.12f, 1.0f);
 	glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
 	Scene_Draw(&gameData);
@@ -92,8 +104,10 @@ static void Update(void)
 // ウィンドウのクライアント領域のサイズ
 static void Resize(int width, int height)
 {
-	glViewport((width - SCREEN_WIDTH) / 2, (height - SCREEN_HEIGHT) / 2,
-		SCREEN_WIDTH, SCREEN_HEIGHT);
+	if (width <= 0 || height <= 0) return;
+	clientWidth = width;
+	clientHeight = height;
+	GamePlay_Resize(width, height);
 }
 
 // ウィンドウのクライアント領域のサイズ
