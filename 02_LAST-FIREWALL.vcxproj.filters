@@ -15,6 +15,9 @@
     <Filter Include="Header Files\Scenes">
       <UniqueIdentifier>{302C3F47-6479-4C76-8F71-91B7213CE3BB}</UniqueIdentifier>
     </Filter>
+    <Filter Include="Assets\Font">
+      <UniqueIdentifier>{43C35B2A-3997-4B2C-A7EF-73E735379F8A}</UniqueIdentifier>
+    </Filter>
     <Filter Include="Source Files\backend">
       <UniqueIdentifier>{67bd09ef-1288-4e62-8aa4-a34163dbf7f0}</UniqueIdentifier>
     </Filter>
@@ -34,6 +37,9 @@
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="ui.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="font.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="Log.cpp">
@@ -71,6 +77,9 @@
     <ClInclude Include="ui.h">
       <Filter>Header Files</Filter>
     </ClInclude>
+    <ClInclude Include="font.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
     <ClInclude Include="Log.h">
       <Filter>Header Files</Filter>
     </ClInclude>
@@ -95,5 +104,10 @@
     <ClInclude Include="CharacterTuning.h">
       <Filter>Header Files\Scenes</Filter>
     </ClInclude>
+  </ItemGroup>
+  <ItemGroup>
+    <Content Include="assets\font\x12y16pxLineLinker.ttf">
+      <Filter>Assets\Font</Filter>
+    </Content>
   </ItemGroup>
 </Project>

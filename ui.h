@@ -16,6 +16,7 @@ static const GScolor COLOR_SELECT = { 0.05f, 0.45f, 0.65f, 1.0f };
 void Ui_Rect(float x, float y, float width, float height, const GScolor* color);
 void Ui_Text(float x, float y, int size, const char* text, const GScolor* color);
 void Ui_CenterText(float centerX, float y, int size, const char* text, const GScolor* color);
+void Ui_CenterTextWithFont(float centerX, float y, int size, const char* text, const GScolor* color, const char* fontName);
 void Ui_Button(float y, const char* text, int selected);
 void Ui_Guide(const char* text);
 

@@ -11,6 +11,7 @@
 #include "scene.h"
 #include "ui.h"
 #include "Log.h"
+#include "font.h"
 
 static GameData gameData;
 static int gslibInitialized = 0;
@@ -61,6 +62,7 @@ static void Shutdown(void)
 	gslibInitialized = 0;
 	gsFinishInput();
 	gsFinishGraphics();
+	Font_Shutdown();
 }
 
 static void Update(void)
@@ -115,6 +117,7 @@ int main(void)
 	}
 
 	gslibInitialized = 1;
+	Font_Initialize();
 	gsFrameTimerSetFPS(60.0);
 	gsFrameTimerSetWaitTime(1.0);
 	gsFrameTimerReset();

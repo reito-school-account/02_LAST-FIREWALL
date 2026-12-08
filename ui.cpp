@@ -4,6 +4,15 @@
 #include <GSspritefont.h>
 #define UI_FONT "MS Gothic"
 
+static void Ui_DrawTextAt(float x, float y, int size, const char* text,
+	const GScolor* color, const char* fontName)
+{
+	GSvector2 position = { x, y };
+	gsSetSpriteFontStyle(GS_FONT_BOLD, (GSuint)size, fontName);
+	gsSetSpriteFontColor(color);
+	gsDrawSpriteFont(&position, "%s", text);
+}
+
 void Ui_Rect(float x, float y, float width, float height, const GScolor* color)
 {
 	GSrect rect = { x, y, x + width, y + height };
@@ -12,18 +21,25 @@ void Ui_Rect(float x, float y, float width, float height, const GScolor* color)
 
 void Ui_Text(float x, float y, int size, const char* text, const GScolor* color)
 {
-	gsFontParameter(GS_FONT_BOLD, size, UI_FONT);
-	gsTextPos(x, y);
-	glColor4f(color->r, color->g, color->b, color->a);
-	gsDrawText("%s", text);
+	Ui_DrawTextAt(x, y, size, text, color, UI_FONT);
 }
 
 void Ui_CenterText(float centerX, float y, int size, const char* text, const GScolor* color)
 {
+	Ui_CenterTextWithFont(centerX, y, size, text, color, UI_FONT);
+}
+
+void Ui_CenterTextWithFont(float centerX, float y, int size, const char* text, const GScolor* color, const char* fontName)
+{
+	if (fontName == NULL || fontName[0] == '\0')
+	{
+		fontName = UI_FONT;
+	}
+
 	GSvector2 textSize;
-	gsSetSpriteFontStyle(GS_FONT_BOLD, size, UI_FONT);
+	gsSetSpriteFontStyle(GS_FONT_BOLD, size, fontName);
 	gsGetSpriteFontSize(text, &textSize);
-	Ui_Text(centerX - textSize.x / 2.0f, y, size, text, color);
+	Ui_DrawTextAt(centerX - textSize.x / 2.0f, y, size, text, color, fontName);
 }
 
 void Ui_Button(float y, const char* text, int selected)

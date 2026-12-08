@@ -24,9 +24,12 @@
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="CharacterTuning.cpp" />
+    <ClCompile Include="font.cpp" />
     <ClCompile Include="GameClear.cpp" />
     <ClCompile Include="GameOver.cpp" />
     <ClCompile Include="GamePlay.cpp" />
+    <ClCompile Include="HWID.cpp" />
+    <ClCompile Include="ItemManager.cpp" />
     <ClCompile Include="Lobby.cpp" />
     <ClCompile Include="Log.cpp" />
     <ClCompile Include="main.cpp" />
@@ -39,12 +42,15 @@
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="CharacterTuning.h" />
+    <ClInclude Include="font.h" />
     <ClInclude Include="GameClear.h" />
     <ClInclude Include="GameOver.h" />
     <ClInclude Include="GamePlay.h" />
+    <ClInclude Include="ItemManager.h" />
     <ClInclude Include="Lobby.h" />
     <ClInclude Include="Log.h" />
     <ClInclude Include="player.h" />
+    <ClInclude Include="Ranking_Database.h" />
     <ClInclude Include="scene.h" />
     <ClInclude Include="StageSelect.h" />
     <ClInclude Include="Ttitle.h" />
