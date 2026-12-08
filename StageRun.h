@@ -2,6 +2,7 @@
 #define STAGE_RUN_H_
 
 #include "StageDefinition.h"
+#include "TowerManager.h"
 #include "player.h"
 #include <vector>
 
@@ -29,10 +30,13 @@ struct StageRelay
 struct StageRun
 {
 	const StageDefinition* definition;
+	bool endless;
 	GSrect arena;
 	GSvector2 core;
 	Player player;
+	TowerManager towers;
 	std::vector<StageEnemy> enemies;
+	std::vector<GSvector2> experienceDrops;
 	std::vector<StageRelay> relays;
 	int coreHp;
 	size_t waveIndex;
@@ -42,9 +46,10 @@ struct StageRun
 	GSvector2 attackTo;
 	float attackEffectSeconds;
 	float coreHitSeconds;
+	float clearPickupSeconds;
 };
 
-void StageRun_Begin(StageRun& run, const StageDefinition& definition, PlayerStats stats);
+void StageRun_Begin(StageRun& run, const StageDefinition& definition, PlayerStats stats, bool endless);
 void StageRun_Resize(StageRun& run, int width, int height);
 StageResult StageRun_Update(StageRun& run, float deltaSeconds);
 void StageRun_Draw(const StageRun& run, const char* stageName);

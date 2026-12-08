@@ -30,6 +30,12 @@
     <Filter Include="Header Files\Stages">
       <UniqueIdentifier>{A4A67639-1009-431C-AB1F-BDF497FE095F}</UniqueIdentifier>
     </Filter>
+    <Filter Include="Source Files\Towers">
+      <UniqueIdentifier>{2C7CF9C3-E561-4EAC-9241-781A39868F86}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Header Files\Towers">
+      <UniqueIdentifier>{A896040F-DE07-4935-B42D-331C4D7B85CF}</UniqueIdentifier>
+    </Filter>
   </ItemGroup>
   <ItemGroup>
     <None Include=".gitattributes" />
@@ -53,6 +59,9 @@
     </ClCompile>
     <ClCompile Include="StageRun.cpp">
       <Filter>Source Files\Stages</Filter>
+    </ClCompile>
+    <ClCompile Include="TowerManager.cpp">
+      <Filter>Source Files\Towers</Filter>
     </ClCompile>
     <ClCompile Include="ui.cpp">
       <Filter>Source Files</Filter>
@@ -109,6 +118,9 @@
     </ClInclude>
     <ClInclude Include="StageRun.h">
       <Filter>Header Files\Stages</Filter>
+    </ClInclude>
+    <ClInclude Include="TowerManager.h">
+      <Filter>Header Files\Towers</Filter>
     </ClInclude>
     <ClInclude Include="ui.h">
       <Filter>Header Files</Filter>

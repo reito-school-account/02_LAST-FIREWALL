@@ -8,6 +8,7 @@ extern const float PLAYER_ATTACK_RANGE;
 extern const float PLAYER_COLLISION_RADIUS;
 extern const int PLAYER_EXP_PER_KILL;
 extern const int PLAYER_EXP_PER_LEVEL;
+extern const float PLAYER_EXP_PICKUP_RADIUS;
 
 struct PlayerStats
 {

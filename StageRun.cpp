@@ -11,6 +11,7 @@ namespace
 	constexpr float RELAY_RANGE = 96.0f;
 	constexpr float RELAY_USE_DISTANCE = 45.0f;
 	constexpr float CORE_RADIUS = 26.0f;
+	constexpr float CLEAR_PICKUP_SECONDS = 3.0f;
 
 	const GScolor ARENA_COLOR = { 0.05f, 0.09f, 0.16f, 1.0f };
 	const GScolor CORE_BASE_COLOR = { 0.12f, 0.23f, 0.33f, 1.0f };
@@ -56,7 +57,17 @@ namespace
 
 	const StageWave& CurrentWave(const StageRun& run)
 	{
-		return run.definition->waves[run.waveIndex];
+		return run.definition->waves[run.waveIndex % run.definition->waveCount];
+	}
+
+	bool IsFinalWave(const StageRun& run)
+	{
+		return !run.endless && run.waveIndex + 1 == run.definition->waveCount;
+	}
+
+	bool IsWaveFinished(const StageRun& run)
+	{
+		return run.spawnIndex == CurrentWave(run).spawnCount && run.enemies.empty();
 	}
 
 	GSvector2 RandomSpawnPosition(const GSrect& arena, float enemyRadius)
@@ -143,12 +154,31 @@ namespace
 		target->hp -= run.player.stats.attackPower;
 		if (target->hp <= 0)
 		{
-			run.player.experience += PLAYER_EXP_PER_KILL;
+			run.experienceDrops.push_back(target->position);
 		}
 		run.attackFrom = run.player.position;
 		run.attackTo = target->position;
 		run.attackEffectSeconds = 0.10f;
 		Player_OnAttack(run.player);
+	}
+
+	void CollectExperienceDrops(StageRun& run)
+	{
+		const int previousLevel = run.player.experience / PLAYER_EXP_PER_LEVEL;
+		for (size_t i = 0; i < run.experienceDrops.size();)
+		{
+			if (!IsWithin(run.experienceDrops[i], run.player.position, PLAYER_EXP_PICKUP_RADIUS))
+			{
+				++i;
+				continue;
+			}
+
+			run.player.experience += PLAYER_EXP_PER_KILL;
+			run.experienceDrops[i] = run.experienceDrops.back();
+			run.experienceDrops.pop_back();
+		}
+		const int levelsGained = run.player.experience / PLAYER_EXP_PER_LEVEL - previousLevel;
+		TowerManager_GrantPlacements(run.towers, levelsGained);
 	}
 
 	bool IsSlowedByRelay(const StageRun& run, GSvector2 position)
@@ -222,6 +252,17 @@ namespace
 	void DrawRing(GSvector2 position, float radius, const GScolor& color)
 	{
 		gsDrawCircle2D(&position, 0.0f, 360.0f, radius, radius - 2.0f, 32.0f, &color);
+	}
+
+	void DrawExperienceDrops(const StageRun& run)
+	{
+		const GScolor glow = { 0.66f, 0.52f, 1.0f, 0.25f };
+		for (const GSvector2 position : run.experienceDrops)
+		{
+			DrawDisc(position, 10.0f, glow);
+			DrawDisc(position, 5.0f, EXPERIENCE_COLOR);
+			DrawDisc(position, 2.0f, COLOR_WHITE);
+		}
 	}
 
 	void DrawArena(const StageRun& run)
@@ -338,13 +379,23 @@ namespace
 		Ui_Text(margin, margin + 54.0f * scale, bodySize, stageName, &COLOR_WHITE);
 
 		Ui_Rect(waveX, margin, waveWidth, 50.0f * scale, &HUD_BACKGROUND);
-		std::snprintf(text, sizeof(text), "WAVE %u / %u",
-			static_cast<unsigned>(run.waveIndex + 1), static_cast<unsigned>(run.definition->waveCount));
+		if (run.endless)
+		{
+			std::snprintf(text, sizeof(text), "WAVE %zu", run.waveIndex + 1);
+		}
+		else
+		{
+			std::snprintf(text, sizeof(text), "WAVE %zu / %zu", run.waveIndex + 1, run.definition->waveCount);
+		}
 		Ui_CenterText(waveCenter, margin + 4.0f * scale, static_cast<int>(19.0f * scale) + 1, text, &COLOR_CYAN);
 		const StageWave& wave = CurrentWave(run);
 		if (run.spawnIndex == 0 && run.spawnTimer > 0.0f)
 		{
 			std::snprintf(text, sizeof(text), "開始まで %.0f 秒", std::ceil(run.spawnTimer));
+		}
+		else if (IsFinalWave(run) && IsWaveFinished(run))
+		{
+			std::snprintf(text, sizeof(text), "経験値回収　残り %.0f 秒", std::ceil(run.clearPickupSeconds));
 		}
 		else
 		{
@@ -362,13 +413,15 @@ namespace
 	}
 }
 
-void StageRun_Begin(StageRun& run, const StageDefinition& definition, PlayerStats stats)
+void StageRun_Begin(StageRun& run, const StageDefinition& definition, PlayerStats stats, bool endless)
 {
 	run = {};
 	run.definition = &definition;
+	run.endless = endless;
 	run.arena = definition.arena;
 	run.core = definition.core;
 	run.coreHp = definition.coreHp;
+	run.clearPickupSeconds = CLEAR_PICKUP_SECONDS;
 	run.spawnTimer = definition.waves[0].preparationSeconds;
 	run.relays.resize(definition.relayCount);
 	for (size_t i = 0; i < run.relays.size(); ++i)
@@ -393,6 +446,8 @@ void StageRun_Resize(StageRun& run, int width, int height)
 	resizePosition(run.player.position);
 	for (StageRelay& relay : run.relays) resizePosition(relay.position);
 	for (StageEnemy& enemy : run.enemies) resizePosition(enemy.position);
+	for (GSvector2& position : run.experienceDrops) resizePosition(position);
+	for (TowerPlacementRequest& request : run.towers.placementRequests) resizePosition(request.position);
 	if (run.attackEffectSeconds > 0.0f)
 	{
 		resizePosition(run.attackFrom);
@@ -403,7 +458,16 @@ void StageRun_Resize(StageRun& run, int width, int height)
 
 StageResult StageRun_Update(StageRun& run, float deltaSeconds)
 {
+	if (run.towers.phase != TowerBuildPhase::Inactive)
+	{
+		TowerManager_UpdateBuild(run.towers, run.arena);
+		return StageResult::Playing;
+	}
+
 	Player_Update(run.player, run.arena, deltaSeconds);
+	CollectExperienceDrops(run);
+	if (run.towers.phase != TowerBuildPhase::Inactive) return StageResult::Playing;
+
 	UpdateRelays(run, deltaSeconds);
 	run.attackEffectSeconds -= deltaSeconds;
 	run.coreHitSeconds -= deltaSeconds;
@@ -412,8 +476,14 @@ StageResult StageRun_Update(StageRun& run, float deltaSeconds)
 	UpdateEnemies(run, deltaSeconds);
 
 	if (run.player.hp == 0 || run.coreHp == 0) return StageResult::Defeat;
-	if (run.spawnIndex < CurrentWave(run).spawnCount || !run.enemies.empty()) return StageResult::Playing;
-	if (run.waveIndex + 1 == run.definition->waveCount) return StageResult::Clear;
+	if (!IsWaveFinished(run)) return StageResult::Playing;
+	if (IsFinalWave(run))
+	{
+		// 最後の敵を倒した直後も、落ちた経験値を拾えるようにする。
+		run.clearPickupSeconds -= deltaSeconds;
+		return run.experienceDrops.empty() || run.clearPickupSeconds <= 0.0f
+			? StageResult::Clear : StageResult::Playing;
+	}
 
 	++run.waveIndex;
 	run.spawnIndex = 0;
@@ -426,8 +496,10 @@ void StageRun_Draw(const StageRun& run, const char* stageName)
 	DrawArena(run);
 	DrawRelays(run);
 	DrawCore(run);
+	DrawExperienceDrops(run);
 	DrawEnemies(run);
 	DrawAttack(run);
 	Player_Draw(run.player);
 	DrawHud(run, stageName);
+	TowerManager_DrawBuild(run.towers, run.arena);
 }

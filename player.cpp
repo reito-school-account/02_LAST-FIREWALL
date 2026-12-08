@@ -9,8 +9,9 @@ const char PLAYER_NAME[] = "ディフェンダー";
 // ディフェンダーの調整値。距離はピクセル、時間は秒。
 const float PLAYER_ATTACK_RANGE = 220.0f;     // 自機から敵の中心までの攻撃射程
 const float PLAYER_COLLISION_RADIUS = 12.0f;  // 敵との接触判定と画面端の余白に使う半径
-const int PLAYER_EXP_PER_KILL = 10;           // 敵を1体倒したときに得る経験値
+const int PLAYER_EXP_PER_KILL = 10;           // 敵1体が落とす経験値
 const int PLAYER_EXP_PER_LEVEL = 50;          // 1レベル上がるのに必要な経験値（1以上）
+const float PLAYER_EXP_PICKUP_RADIUS = 26.0f; // 経験値を拾える距離
 
 namespace
 {

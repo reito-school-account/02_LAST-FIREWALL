@@ -28,6 +28,7 @@ typedef struct GameData
  SceneId scene;
 	int coin;
 	int selectedStage;
+	bool endlessMode;
 	int stageCleared[STAGE_COUNT];
 	int upgradeLevel[UPGRADE_COUNT];
 }

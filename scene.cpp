@@ -31,6 +31,7 @@ void Scene_Initialize(GameData* data)
 	data->scene = SCENE_TITLE;
 	data->coin = 0;
 	data->selectedStage = 0;
+	data->endlessMode = false;
 	for (i = 0; i < STAGE_COUNT; i++)
 	{
 		data->stageCleared[i] = 0;

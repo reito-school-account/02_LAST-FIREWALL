@@ -18,19 +18,20 @@ void GamePlay_Resize(int width, int height)
 
 bool GamePlay_Enter(const GameData* data)
 {
+	if (data->endlessMode && !data->stageCleared[0]) return false;
 	const StageDefinition* definition = Stage_GetDefinition(data->selectedStage);
 	if (definition == nullptr) return false;
 
 	const PlayerStats stats = Player_MakeStats(data->upgradeLevel[UPGRADE_HP],
 		data->upgradeLevel[UPGRADE_SPEED], data->upgradeLevel[UPGRADE_ATTACK]);
-	StageRun_Begin(stageRun, *definition, stats);
+	StageRun_Begin(stageRun, *definition, stats, data->endlessMode);
 	StageRun_Resize(stageRun, stageWidth, stageHeight);
 	return true;
 }
 
 SceneId GamePlay_Update(GameData* data, float deltaSeconds)
 {
-	if (Ui_IsBack())
+	if (Ui_IsBack() && stageRun.towers.phase != TowerBuildPhase::Placing)
 	{
 		return SCENE_STAGE_SELECT;
 	}
@@ -50,5 +51,5 @@ SceneId GamePlay_Update(GameData* data, float deltaSeconds)
 
 void GamePlay_Draw(const GameData* data)
 {
-	StageRun_Draw(stageRun, Stage_GetName(data->selectedStage));
+	StageRun_Draw(stageRun, data->endlessMode ? "エンドレスモード" : Stage_GetName(data->selectedStage));
 }

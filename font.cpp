@@ -1,10 +1,10 @@
-#include "font.h"
+﻿#include "font.h"
 #include "Log.h"
 
 #include <Windows.h>
 #include <wchar.h>
 
-static const wchar_t TITLE_FONT_FILE[] = L"assets\\font\\x12y16pxLineLinker.ttf";
+static const wchar_t TITLE_FONT_FILE[] = L"assets\\font\\TitleFont.ttf";
 static const char TITLE_FONT_FAMILY[] = "x12y16pxLineLinker";
 static const char FALLBACK_FONT_FAMILY[] = "MS Gothic";
 
