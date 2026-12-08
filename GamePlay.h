@@ -3,7 +3,8 @@
 
 #include "scene.h"
 
-SceneId GamePlay_Update(GameData* data);
+bool GamePlay_Enter(const GameData* data);
+SceneId GamePlay_Update(GameData* data, float deltaSeconds);
 void GamePlay_Draw(const GameData* data);
 
 #endif

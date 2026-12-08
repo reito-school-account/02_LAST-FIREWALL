@@ -18,7 +18,6 @@ void Log_Initialize(void)
 {
 	SetConsoleOutputCP(932);
 	setvbuf(stdout, NULL, _IONBF, 0);
-	Log_Info("Console logging initialized.");
 }
 
 void Log_Info(const char* format, ...)

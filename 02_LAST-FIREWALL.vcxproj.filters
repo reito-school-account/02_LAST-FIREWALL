@@ -15,11 +15,20 @@
     <Filter Include="Header Files\Scenes">
       <UniqueIdentifier>{302C3F47-6479-4C76-8F71-91B7213CE3BB}</UniqueIdentifier>
     </Filter>
-    <Filter Include="Assets\Font">
-      <UniqueIdentifier>{43C35B2A-3997-4B2C-A7EF-73E735379F8A}</UniqueIdentifier>
-    </Filter>
     <Filter Include="Source Files\backend">
       <UniqueIdentifier>{67bd09ef-1288-4e62-8aa4-a34163dbf7f0}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source Files\Player">
+      <UniqueIdentifier>{3CB8E913-5929-4862-8411-B6B97DD47037}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Header Files\Player">
+      <UniqueIdentifier>{5EA8131B-56E2-4663-9FF6-30882415488A}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source Files\Stages">
+      <UniqueIdentifier>{38077574-96EB-4CB2-B32A-6F0E942C75C1}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Header Files\Stages">
+      <UniqueIdentifier>{A4A67639-1009-431C-AB1F-BDF497FE095F}</UniqueIdentifier>
     </Filter>
   </ItemGroup>
   <ItemGroup>
@@ -34,7 +43,16 @@
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="player.cpp">
-      <Filter>Source Files</Filter>
+      <Filter>Source Files\Player</Filter>
+    </ClCompile>
+    <ClCompile Include="Stage01.cpp">
+      <Filter>Source Files\Stages</Filter>
+    </ClCompile>
+    <ClCompile Include="StageCatalog.cpp">
+      <Filter>Source Files\Stages</Filter>
+    </ClCompile>
+    <ClCompile Include="StageRun.cpp">
+      <Filter>Source Files\Stages</Filter>
     </ClCompile>
     <ClCompile Include="ui.cpp">
       <Filter>Source Files</Filter>
@@ -66,18 +84,39 @@
     <ClCompile Include="CharacterTuning.cpp">
       <Filter>Source Files\Scenes</Filter>
     </ClCompile>
+    <ClCompile Include="ItemManager.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="Ranking_Database.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="HWID.cpp">
+      <Filter>Source Files\backend</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="scene.h">
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="player.h">
-      <Filter>Header Files</Filter>
+      <Filter>Header Files\Player</Filter>
+    </ClInclude>
+    <ClInclude Include="Stage01.h">
+      <Filter>Header Files\Stages</Filter>
+    </ClInclude>
+    <ClInclude Include="StageDefinition.h">
+      <Filter>Header Files\Stages</Filter>
+    </ClInclude>
+    <ClInclude Include="StageRun.h">
+      <Filter>Header Files\Stages</Filter>
     </ClInclude>
     <ClInclude Include="ui.h">
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="font.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="HWID.h">
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="Log.h">
@@ -104,10 +143,11 @@
     <ClInclude Include="CharacterTuning.h">
       <Filter>Header Files\Scenes</Filter>
     </ClInclude>
-  </ItemGroup>
-  <ItemGroup>
-    <Content Include="assets\font\x12y16pxLineLinker.ttf">
-      <Filter>Assets\Font</Filter>
-    </Content>
+    <ClInclude Include="ItemManager.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="Ranking_Database.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
   </ItemGroup>
 </Project>

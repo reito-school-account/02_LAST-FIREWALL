@@ -41,7 +41,7 @@ void Scene_Initialize(GameData* data)
 	}
 }
 
-void Scene_Update(GameData* data)
+void Scene_Update(GameData* data, float deltaSeconds)
 {
 	const SceneId currentScene = data->scene;
 	SceneId nextScene = data->scene;
@@ -52,10 +52,15 @@ void Scene_Update(GameData* data)
 	case SCENE_LOBBY:            nextScene = Lobby_Update(data);           break;
 	case SCENE_STAGE_SELECT:     nextScene = StageSelect_Update(data);     break;
 	case SCENE_CHARACTER_TUNING: nextScene = CharacterTuning_Update(data); break;
-	case SCENE_GAME_PLAY:        nextScene = GamePlay_Update(data);        break;
+	case SCENE_GAME_PLAY:        nextScene = GamePlay_Update(data, deltaSeconds); break;
 	case SCENE_GAME_CLEAR:       nextScene = GameClear_Update(data);       break;
 	case SCENE_GAME_OVER:        nextScene = GameOver_Update(data);        break;
 	default:                                                               break;
+	}
+
+	if (nextScene == SCENE_GAME_PLAY && currentScene != SCENE_GAME_PLAY && !GamePlay_Enter(data))
+	{
+		nextScene = SCENE_STAGE_SELECT;
 	}
 
 	if (nextScene != currentScene)

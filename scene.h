@@ -2,7 +2,13 @@
 #define SCENE_H_
 
 #define STAGE_COUNT 6
-#define UPGRADE_COUNT 3
+enum UpgradeId
+{
+	UPGRADE_HP,
+	UPGRADE_SPEED,
+	UPGRADE_ATTACK,
+	UPGRADE_COUNT
+};
 
 typedef enum SceneId
 {
@@ -28,7 +34,7 @@ typedef struct GameData
 GameData;
 
 void Scene_Initialize(GameData* data);
-void Scene_Update(GameData* data);
+void Scene_Update(GameData* data, float deltaSeconds);
 void Scene_Draw(const GameData* data);
 
 #endif

@@ -12,10 +12,13 @@
 #include "ui.h"
 #include "Log.h"
 #include "font.h"
+#include "HWID.h"
 
 static GameData gameData;
 static int gslibInitialized = 0;
+static constexpr double GAME_FPS = 60.0;
 
+//ウィンドウを画面中央に配置する
 static void CenterWindow(HWND window)
 {
 	RECT rect;
@@ -43,6 +46,7 @@ static void CenterWindow(HWND window)
 		x, y, windowWidth, windowHeight);
 }
 
+// ウィンドウのクライアント領域のサイズ
 static void Display(void)
 {
 	glClearColor(0.04f, 0.06f, 0.12f, 1.0f);
@@ -51,6 +55,7 @@ static void Display(void)
 	glutSwapBuffers();
 }
 
+// ウィンドウのクライアント領域のサイズ
 static void Shutdown(void)
 {
 	if (!gslibInitialized)
@@ -65,12 +70,14 @@ static void Shutdown(void)
 	Font_Shutdown();
 }
 
+// ウィンドウのクライアント領域のサイズ
 static void Update(void)
 {
 	gsReadInput();
 	gsFrameTimerUpdate();
 
-	Scene_Update(&gameData);
+	const float deltaSeconds = static_cast<float>(gsFrameTimerGetTime() / GAME_FPS);
+	Scene_Update(&gameData, deltaSeconds);
 	if (gameData.scene == SCENE_QUIT)
 	{
 		Log_Info("Quit requested.");
@@ -82,24 +89,36 @@ static void Update(void)
 	gsFrameTimerWait();
 }
 
+// ウィンドウのクライアント領域のサイズ
 static void Resize(int width, int height)
 {
 	glViewport((width - SCREEN_WIDTH) / 2, (height - SCREEN_HEIGHT) / 2,
 		SCREEN_WIDTH, SCREEN_HEIGHT);
 }
 
+// ウィンドウのクライアント領域のサイズ
 static void Activate(int active)
 {
 	gsActivateInput(active != 0);
 }
 
+// ウィンドウのクライアント領域のサイズ
 int main(void)
 {
 	int argc = 1;
 	char appName[] = "LastFirewall.exe";
 	char* argv[] = { appName, 0 };
 	char windowTitle[] = "LAST FIREWALL";
+	char hardwareId[HWID_HEX_LENGTH + 1];
 	Log_Initialize();
+	if (HWID_Get(hardwareId, sizeof(hardwareId)))
+	{
+		Log_Info("HWID: %s", hardwareId);
+	}
+	else
+	{
+		Log_Error("HWID: retrieval failed.");
+	}
 	Log_Info("Starting Last Firewall.");
 
 	glutInit(&argc, argv);
@@ -118,7 +137,7 @@ int main(void)
 
 	gslibInitialized = 1;
 	Font_Initialize();
-	gsFrameTimerSetFPS(60.0);
+	gsFrameTimerSetFPS(GAME_FPS);
 	gsFrameTimerSetWaitTime(1.0);
 	gsFrameTimerReset();
 	Scene_Initialize(&gameData);
