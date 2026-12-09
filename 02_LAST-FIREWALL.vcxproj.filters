@@ -36,14 +36,40 @@
     <Filter Include="Header Files\Towers">
       <UniqueIdentifier>{A896040F-DE07-4935-B42D-331C4D7B85CF}</UniqueIdentifier>
     </Filter>
+    <Filter Include="Source Files\Audio">
+      <UniqueIdentifier>{8913C0D4-DEF2-44D9-AEB1-65EEC5F05FEB}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Header Files\Audio">
+      <UniqueIdentifier>{B3899525-E648-434B-BDF2-F275227FC4FD}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Assets">
+      <UniqueIdentifier>{B4F7AE24-5C16-4304-BCA4-056A6385D94D}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Assets\BGM">
+      <UniqueIdentifier>{51CA8D61-C007-4D2A-80E1-A7AC4225A5BB}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Assets\Font">
+      <UniqueIdentifier>{c830447b-3182-45cf-b4c9-2c9aaaa289a0}</UniqueIdentifier>
+    </Filter>
   </ItemGroup>
   <ItemGroup>
     <None Include=".gitattributes" />
     <None Include=".gitignore" />
   </ItemGroup>
   <ItemGroup>
+    <Content Include="assets\bgm\Menu_lobby_BGM.mp3">
+      <Filter>Assets\BGM</Filter>
+    </Content>
+    <Content Include="assets\bgm\StageSelect.mp3" Condition="Exists('$(MSBuildProjectDirectory)\assets\bgm\StageSelect.mp3')">
+      <Filter>Assets\BGM</Filter>
+    </Content>
+  </ItemGroup>
+  <ItemGroup>
     <ClCompile Include="main.cpp">
       <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="MenuBgm.cpp">
+      <Filter>Source Files\Audio</Filter>
     </ClCompile>
     <ClCompile Include="scene.cpp">
       <Filter>Source Files</Filter>
@@ -93,9 +119,6 @@
     <ClCompile Include="CharacterTuning.cpp">
       <Filter>Source Files\Scenes</Filter>
     </ClCompile>
-    <ClCompile Include="ItemManager.cpp">
-      <Filter>Source Files</Filter>
-    </ClCompile>
     <ClCompile Include="Ranking_Database.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
@@ -134,6 +157,9 @@
     <ClInclude Include="Log.h">
       <Filter>Header Files</Filter>
     </ClInclude>
+    <ClInclude Include="MenuBgm.h">
+      <Filter>Header Files\Audio</Filter>
+    </ClInclude>
     <ClInclude Include="Ttitle.h">
       <Filter>Header Files\Scenes</Filter>
     </ClInclude>
@@ -155,11 +181,13 @@
     <ClInclude Include="CharacterTuning.h">
       <Filter>Header Files\Scenes</Filter>
     </ClInclude>
-    <ClInclude Include="ItemManager.h">
-      <Filter>Header Files</Filter>
-    </ClInclude>
     <ClInclude Include="Ranking_Database.h">
       <Filter>Header Files</Filter>
     </ClInclude>
+  </ItemGroup>
+  <ItemGroup>
+    <Font Include="assets\font\TitleFont.ttf">
+      <Filter>Assets\Font</Filter>
+    </Font>
   </ItemGroup>
 </Project>

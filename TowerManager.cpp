@@ -1,4 +1,4 @@
-#include "TowerManager.h"
+﻿#include "TowerManager.h"
 
 #include "ui.h"
 #include <algorithm>
@@ -68,8 +68,6 @@ namespace
 			Ui_CenterText(cardCenter, top + 121.0f * scale, static_cast<int>(18.0f * scale) + 1,
 				manager.offers[i].label, &COLOR_WHITE);
 		}
-		Ui_CenterText(centerX, top + 210.0f * scale, static_cast<int>(16.0f * scale) + 1,
-			"← →：選択　Enter：決定　ESC：ステージ選択へ", &COLOR_WHITE);
 	}
 
 	void DrawPlacement(const TowerManager& manager, float centerX, float top, float scale)

@@ -23,6 +23,14 @@
     <None Include=".gitignore" />
   </ItemGroup>
   <ItemGroup>
+    <Content Include="assets\bgm\Menu_lobby_BGM.mp3">
+      <CopyAsBgm>true</CopyAsBgm>
+    </Content>
+    <Content Include="assets\bgm\StageSelect.mp3" Condition="Exists('$(MSBuildProjectDirectory)\assets\bgm\StageSelect.mp3')">
+      <CopyAsBgm>true</CopyAsBgm>
+    </Content>
+  </ItemGroup>
+  <ItemGroup>
     <ClCompile Include="CharacterTuning.cpp" />
     <ClCompile Include="font.cpp" />
     <ClCompile Include="GameClear.cpp" />
@@ -33,6 +41,7 @@
     <ClCompile Include="Lobby.cpp" />
     <ClCompile Include="Log.cpp" />
     <ClCompile Include="main.cpp" />
+    <ClCompile Include="MenuBgm.cpp" />
     <ClCompile Include="player.cpp" />
     <ClCompile Include="Ranking_Database.cpp" />
     <ClCompile Include="scene.cpp" />
@@ -53,6 +62,7 @@
     <ClInclude Include="TowerManager.h" />
     <ClInclude Include="Lobby.h" />
     <ClInclude Include="Log.h" />
+    <ClInclude Include="MenuBgm.h" />
     <ClInclude Include="player.h" />
     <ClInclude Include="Ranking_Database.h" />
     <ClInclude Include="scene.h" />
@@ -62,6 +72,9 @@
     <ClInclude Include="StageSelect.h" />
     <ClInclude Include="Ttitle.h" />
     <ClInclude Include="ui.h" />
+  </ItemGroup>
+  <ItemGroup>
+    <Font Include="assets\font\TitleFont.ttf" />
   </ItemGroup>
   <PropertyGroup Label="Globals">
     <VCProjectVersion>17.0</VCProjectVersion>
@@ -190,6 +203,9 @@
     </ClCompile>
   </ItemDefinitionGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
+  <Target Name="CopyBgmAssets" AfterTargets="Build">
+    <Copy SourceFiles="@(Content-&gt;WithMetadataValue('CopyAsBgm', 'true'))" DestinationFolder="$(TargetDir)assets\bgm" SkipUnchangedFiles="true" />
+  </Target>
   <ImportGroup Label="ExtensionTargets">
   </ImportGroup>
 </Project>

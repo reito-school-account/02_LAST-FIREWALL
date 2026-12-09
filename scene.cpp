@@ -51,7 +51,7 @@ void Scene_Update(GameData* data, float deltaSeconds)
 	{
 	case SCENE_TITLE:            nextScene = Title_Update(data);           break;
 	case SCENE_LOBBY:            nextScene = Lobby_Update(data);           break;
-	case SCENE_STAGE_SELECT:     nextScene = StageSelect_Update(data);     break;
+	case SCENE_STAGE_SELECT:     nextScene = StageSelect_Update(data, deltaSeconds); break;
 	case SCENE_CHARACTER_TUNING: nextScene = CharacterTuning_Update(data); break;
 	case SCENE_GAME_PLAY:        nextScene = GamePlay_Update(data, deltaSeconds); break;
 	case SCENE_GAME_CLEAR:       nextScene = GameClear_Update(data);       break;
@@ -71,13 +71,13 @@ void Scene_Update(GameData* data, float deltaSeconds)
 	data->scene = nextScene;
 }
 
-void Scene_Draw(const GameData* data)
+void Scene_Draw(const GameData* data, int width, int height)
 {
 	switch (data->scene)
 	{
 	case SCENE_TITLE:            Title_Draw(data);           break;
 	case SCENE_LOBBY:            Lobby_Draw(data);           break;
-	case SCENE_STAGE_SELECT:     StageSelect_Draw(data);     break;
+	case SCENE_STAGE_SELECT:     StageSelect_Draw(data, width, height); break;
 	case SCENE_CHARACTER_TUNING: CharacterTuning_Draw(data); break;
 	case SCENE_GAME_PLAY:        GamePlay_Draw(data);        break;
 	case SCENE_GAME_CLEAR:       GameClear_Draw(data);       break;

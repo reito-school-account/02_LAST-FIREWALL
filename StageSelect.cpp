@@ -2,128 +2,209 @@
 #include "ui.h"
 #include "StageDefinition.h"
 #include <GSgraphics_util.h>
-#include <stdio.h>
+#include <GL/gl.h>
+#include <cmath>
+#include <cstdio>
 
-static constexpr int ENDLESS_ENTRY = STAGE_COUNT;
-static constexpr int ENTRY_COUNT = STAGE_COUNT + 1;
-static int cursor = 0;
-
-static int IsStageUnlocked(const GameData* data, int stage)
+namespace
 {
-	if (stage == 0)
+	// マップ上のステージ間隔とカメラの追従速度
+	constexpr float STAGE_SPACING = 202.0f;
+	constexpr float CAMERA_FOLLOW_SPEED = 11.0f;
+	int mapCursor = 0;
+	bool endlessFocused = false;
+	float cameraY = 0.0f;
+
+	bool IsEndlessUnlocked(const GameData* data)
 	{
-		return 1;
+		return data->stageCleared[0] != 0;
 	}
-	return data->stageCleared[stage - 1];
+
+	bool CanDeploy(const GameData* data, int stage)
+	{
+		return Stage_GetDefinition(stage) != nullptr && (stage == 0 || data->stageCleared[stage - 1] != 0);
+	}
+
+	float StageWorldY(int stage)
+	{
+		return -STAGE_SPACING * stage;
+	}
+
+	GSvector2 StagePosition(int stage, int width, float startY)
+	{
+		const float column = stage % 2 == 0 ? 0.35f : 0.65f;
+		return { width * column, startY + StageWorldY(stage) };
+	}
+
+	void UpdateSelection(float deltaSeconds)
+	{
+		if (endlessFocused)
+		{
+			if (gsGetKeyTrigger(GKEY_LEFT)) endlessFocused = false;
+		}
+		else if (gsGetKeyTrigger(GKEY_RIGHT))
+		{
+			endlessFocused = true;
+		}
+		else if (gsGetKeyTrigger(GKEY_UP) && mapCursor < STAGE_COUNT - 1)
+		{
+			++mapCursor;
+		}
+		else if (gsGetKeyTrigger(GKEY_DOWN) && mapCursor > 0)
+		{
+			--mapCursor;
+		}
+
+		const float targetY = StageWorldY(mapCursor);
+		const float distance = targetY - cameraY;
+		cameraY = std::fabs(distance) < 0.5f ? targetY
+			: cameraY + distance * (1.0f - std::exp(-CAMERA_FOLLOW_SPEED * deltaSeconds));
+	}
+
+	void DrawStageNode(const GameData* data, int stage, float x, float y, float scale)
+	{
+		const bool selected = !endlessFocused && stage == mapCursor;
+		const bool playable = CanDeploy(data, stage);
+		const GScolor& labelColor = selected || playable ? COLOR_WHITE : COLOR_GRAY;
+		const GSvector2 center = { x, y };
+		if (selected)
+		{
+			gsDrawCircle2D(&center, 0.0f, 360.0f, 54.0f * scale, 48.0f * scale, 32.0f, &COLOR_WHITE);
+		}
+		gsDrawCircle2D(&center, 0.0f, 360.0f, 42.0f * scale, 0.0f, 32.0f,
+			playable ? &COLOR_SELECT : &COLOR_PANEL);
+
+		char number[16];
+		std::snprintf(number, sizeof(number), "%d", stage + 1);
+		Ui_CenterText(x, y - 19.0f * scale, static_cast<int>(35.0f * scale) + 1, number, &labelColor);
+		const float labelOffset = stage % 2 == 0 ? -168.0f : 168.0f;
+		const float labelX = x + labelOffset * scale;
+		Ui_CenterText(labelX, y - 27.0f * scale, static_cast<int>(26.0f * scale) + 1,
+			Stage_GetName(stage), &labelColor);
+
+		const char* status = nullptr;
+		if (data->stageCleared[stage]) status = "CLEAR";
+		else if (Stage_GetDefinition(stage) == nullptr) status = "開発中";
+		else if (!playable) status = "前のステージで解放";
+		if (status != nullptr)
+		{
+			Ui_CenterText(labelX, y + 13.0f * scale, static_cast<int>(17.0f * scale) + 1,
+				status, data->stageCleared[stage] ? &COLOR_CYAN : &COLOR_GRAY);
+		}
+	}
+
+	void DrawStagePath(int width, int height, float startY, float scale)
+	{
+		glPushAttrib(GL_ENABLE_BIT | GL_CURRENT_BIT | GL_LINE_BIT | GL_TRANSFORM_BIT);
+		glDisable(GL_DEPTH_TEST);
+		glDisable(GL_LIGHTING);
+		glDisable(GL_TEXTURE_2D);
+		glMatrixMode(GL_PROJECTION);
+		glPushMatrix();
+		glLoadIdentity();
+		glOrtho(0, width, height, 0, -1, 1);
+		glMatrixMode(GL_MODELVIEW);
+		glPushMatrix();
+		glLoadIdentity();
+
+		glLineWidth(std::fmax(1.0f, 5.0f * scale));
+		glColor4f(COLOR_PANEL.r, COLOR_PANEL.g, COLOR_PANEL.b, COLOR_PANEL.a);
+		glBegin(GL_LINE_STRIP);
+		for (int stage = 0; stage < STAGE_COUNT; ++stage)
+		{
+			const GSvector2 position = StagePosition(stage, width, startY);
+			glVertex2f(position.x, position.y);
+		}
+		glEnd();
+
+		glPopMatrix();
+		glMatrixMode(GL_PROJECTION);
+		glPopMatrix();
+		glPopAttrib();
+	}
+
+	void DrawStageMap(const GameData* data, int width, int height, float scale)
+	{
+		const int headerHeight = static_cast<int>(103.0f * scale);
+		const int footerHeight = static_cast<int>(125.0f * scale);
+		const int mapHeight = height - headerHeight - footerHeight;
+		if (mapHeight <= 0) return;
+
+		const float startY = headerHeight + mapHeight * 0.5f - cameraY;
+
+		// ノードが上部のタイトルや下部の操作ガイドに重ならないよう、マップだけを切り抜く。
+		glPushAttrib(GL_SCISSOR_BIT | GL_ENABLE_BIT);
+		glEnable(GL_SCISSOR_TEST);
+		glScissor(0, footerHeight, width, mapHeight);
+		DrawStagePath(width, height, startY, scale);
+		for (int stage = 0; stage < STAGE_COUNT; ++stage)
+		{
+			const GSvector2 position = StagePosition(stage, width, startY);
+			if (position.y + 58.0f * scale < headerHeight ||
+				position.y - 58.0f * scale > height - footerHeight) continue;
+			DrawStageNode(data, stage, position.x, position.y, scale);
+		}
+		glPopAttrib();
+	}
+
+	void DrawEndlessCard(const GameData* data, int width, int height, float scale)
+	{
+		const bool unlocked = IsEndlessUnlocked(data);
+		const float margin = 24.0f * scale;
+		const float cardWidth = 310.0f * scale;
+		const float cardHeight = 88.0f * scale;
+		const float x = width - margin - cardWidth;
+		const float y = height - margin - cardHeight;
+		const float centerX = x + cardWidth * 0.5f;
+
+		if (endlessFocused)
+		{
+			const float outline = 3.0f * scale;
+			Ui_Rect(x - outline, y - outline, cardWidth + outline * 2.0f, cardHeight + outline * 2.0f, &COLOR_WHITE);
+		}
+		Ui_Rect(x, y, cardWidth, cardHeight, endlessFocused && unlocked ? &COLOR_SELECT : &COLOR_PANEL);
+		Ui_CenterText(centerX, y + 12.0f * scale, static_cast<int>(24.0f * scale) + 1,
+			"エンドレスモード", unlocked || endlessFocused ? &COLOR_WHITE : &COLOR_GRAY);
+		Ui_CenterText(centerX, y + 51.0f * scale, static_cast<int>(16.0f * scale) + 1,
+			unlocked ? "∞ WAVE" : "BIOS GATEクリアで解放", unlocked ? &COLOR_CYAN : &COLOR_GRAY);
+	}
+
+	void DrawControls(const GameData* data, int height, float scale)
+	{
+		const bool canDeploy = endlessFocused ? IsEndlessUnlocked(data) : CanDeploy(data, mapCursor);
+		const int fontSize = static_cast<int>(17.0f * scale) + 1;
+		Ui_Text(24.0f * scale, height - 73.0f * scale, fontSize,
+			endlessFocused ? "←：ステージマップへ" : "↑：次へ　↓：前へ　→：エンドレスへ", &COLOR_WHITE);
+		Ui_Text(24.0f * scale, height - 45.0f * scale, fontSize,
+			canDeploy ? "Enter：出撃　ESC：ロビーへ" : "ESC：ロビーへ", &COLOR_GRAY);
+	}
 }
 
-SceneId StageSelect_Update(GameData* data)
+SceneId StageSelect_Update(GameData* data, float deltaSeconds)
 {
-	cursor = Ui_MoveCursor(cursor, ENTRY_COUNT, GKEY_LEFT, GKEY_RIGHT);
-
-	if (Ui_IsBack())
-	{
-		return SCENE_LOBBY;
-	}
+	UpdateSelection(deltaSeconds);
+	if (Ui_IsBack()) return SCENE_LOBBY;
 	if (!Ui_IsDecide()) return SCENE_STAGE_SELECT;
 
-	if (cursor == ENDLESS_ENTRY)
+	if (endlessFocused)
 	{
-		if (!data->stageCleared[0]) return SCENE_STAGE_SELECT;
+		if (!IsEndlessUnlocked(data)) return SCENE_STAGE_SELECT;
 		data->selectedStage = 0;
 		data->endlessMode = true;
 		return SCENE_GAME_PLAY;
 	}
 
-	if (IsStageUnlocked(data, cursor) && Stage_GetDefinition(cursor) != nullptr)
-	{
-		data->selectedStage = cursor;
-		data->endlessMode = false;
-		return SCENE_GAME_PLAY;
-	}
-	return SCENE_STAGE_SELECT;
+	if (!CanDeploy(data, mapCursor)) return SCENE_STAGE_SELECT;
+	data->selectedStage = mapCursor;
+	data->endlessMode = false;
+	return SCENE_GAME_PLAY;
 }
 
-static void DrawNode(int entry, float x, float y, const char* label, bool unlocked)
+void StageSelect_Draw(const GameData* data, int width, int height)
 {
-	GSvector2 center = { x, y };
-
-	if (entry == cursor)
-	{
-		gsDrawCircle2D(&center, 0.0f, 360.0f, 58.0f, 50.0f, 32.0f, &COLOR_WHITE);
-	}
-	gsDrawCircle2D(&center, 0.0f, 360.0f, 44.0f, 0.0f, 32.0f,
-		unlocked ? &COLOR_SELECT : &COLOR_PANEL);
-	Ui_CenterText(x, y - 18.0f, 36, label, unlocked ? &COLOR_WHITE : &COLOR_GRAY);
-}
-
-static void DrawStageNode(const GameData* data, int stage, float x, float y)
-{
-	char number[8];
-	const bool unlocked = IsStageUnlocked(data, stage) != 0;
-	const bool available = Stage_GetDefinition(stage) != nullptr;
-	snprintf(number, sizeof(number), "%d", stage + 1);
-	DrawNode(stage, x, y, number, available && unlocked);
-
-	if (data->stageCleared[stage])
-	{
-		Ui_CenterText(x, y + 68.0f, 20, "CLEAR", &COLOR_CYAN);
-	}
-	else if (!available)
-	{
-		Ui_CenterText(x, y + 68.0f, 20, "未実装", &COLOR_GRAY);
-	}
-	else if (!unlocked)
-	{
-		Ui_CenterText(x, y + 68.0f, 20, "LOCK", &COLOR_GRAY);
-	}
-}
-
-void StageSelect_Draw(const GameData* data)
-{
-	const float y = 300.0f;
-	const float firstX = 108.0f;
-	const float lastX = 840.0f;
-	const float spacing = (lastX - firstX) / (STAGE_COUNT - 1);
-	const bool endlessUnlocked = data->stageCleared[0] != 0;
-
-	Ui_CenterText(SCREEN_WIDTH / 2.0f, 80.0f, 48, "ステージ選択", &COLOR_CYAN);
-
-	Ui_Rect(firstX, y - 3.0f, lastX - firstX, 6.0f, &COLOR_PANEL);
-	for (int i = 0; i < STAGE_COUNT; i++)
-	{
-		DrawStageNode(data, i, firstX + spacing * i, y);
-	}
-	const float modeX = 946.0f;
-	const float modeWidth = 274.0f;
-	const float modeCenter = modeX + modeWidth / 2.0f;
-	const bool endlessSelected = cursor == ENDLESS_ENTRY;
-	if (endlessSelected)
-	{
-		Ui_Rect(modeX - 3.0f, y - 59.0f, modeWidth + 6.0f, 118.0f, &COLOR_WHITE);
-	}
-	Ui_Rect(modeX, y - 56.0f, modeWidth, 112.0f,
-		endlessUnlocked && endlessSelected ? &COLOR_SELECT : &COLOR_PANEL);
-	Ui_CenterText(modeCenter, y - 32.0f, 25, "エンドレスモード",
-		endlessUnlocked ? &COLOR_WHITE : &COLOR_GRAY);
-	Ui_CenterText(modeCenter, y + 11.0f, 18, endlessUnlocked ? "∞ WAVE" : "LOCK",
-		endlessUnlocked ? &COLOR_CYAN : &COLOR_GRAY);
-
-	if (endlessSelected)
-	{
-		Ui_CenterText(SCREEN_WIDTH / 2.0f, 460.0f, 36, "エンドレスモード", &COLOR_WHITE);
-		const char* description = endlessUnlocked ? "続くウェーブから中央コアを守る" : "「BIOS GATE」をクリアすると解放";
-		Ui_CenterText(SCREEN_WIDTH / 2.0f, 520.0f, 24, description, &COLOR_GRAY);
-		Ui_Guide(endlessUnlocked ? "←→：選択　Enter：出撃　ESC：ロビーへ" : "←→：選択　ESC：ロビーへ");
-		return;
-	}
-
-	Ui_CenterText(SCREEN_WIDTH / 2.0f, 460.0f, 36, Stage_GetName(cursor), &COLOR_WHITE);
-	const char* description = "この区画は開発中です";
-	if (Stage_GetDefinition(cursor) != nullptr)
-	{
-		description = IsStageUnlocked(data, cursor) ? "Enterで出撃" : "前の区画をクリアすると解放";
-	}
-	Ui_CenterText(SCREEN_WIDTH / 2.0f, 520.0f, 24, description, &COLOR_GRAY);
-	Ui_Guide("←→：選択　Enter：出撃　ESC：ロビーへ");
+	const float scale = std::fmin(1.0f, std::fmin(width / 840.0f, height / 500.0f));
+	DrawStageMap(data, width, height, scale);
+	Ui_CenterText(width * 0.5f, 36.0f * scale, static_cast<int>(40.0f * scale) + 1, "ステージ選択", &COLOR_CYAN);
+	DrawControls(data, height, scale);
+	DrawEndlessCard(data, width, height, scale);
 }

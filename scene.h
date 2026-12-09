@@ -36,6 +36,6 @@ GameData;
 
 void Scene_Initialize(GameData* data);
 void Scene_Update(GameData* data, float deltaSeconds);
-void Scene_Draw(const GameData* data);
+void Scene_Draw(const GameData* data, int width, int height);
 
 #endif

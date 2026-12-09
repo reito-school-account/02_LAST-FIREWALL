@@ -14,12 +14,27 @@
 #include "Log.h"
 #include "font.h"
 #include "HWID.h"
+#include "MenuBgm.h"
 
 static GameData gameData;
 static int gslibInitialized = 0;
 static constexpr double GAME_FPS = 60.0;
 static int clientWidth = SCREEN_WIDTH;
 static int clientHeight = SCREEN_HEIGHT;
+
+static BgmTrack BgmForScene(SceneId scene)
+{
+	switch (scene)
+	{
+	case SCENE_TITLE:
+	case SCENE_LOBBY:
+		return BgmTrack::MenuLobby;
+	case SCENE_STAGE_SELECT:
+		return BgmTrack::StageSelect;
+	default:
+		return BgmTrack::None;
+	}
+}
 
 //ウィンドウを画面中央に配置する
 static void CenterWindow(HWND window)
@@ -52,7 +67,7 @@ static void CenterWindow(HWND window)
 // ウィンドウのクライアント領域のサイズ
 static void Display(void)
 {
-	if (gameData.scene == SCENE_GAME_PLAY)
+	if (gameData.scene == SCENE_GAME_PLAY || gameData.scene == SCENE_STAGE_SELECT)
 	{
 		glViewport(0, 0, clientWidth, clientHeight);
 	}
@@ -63,7 +78,7 @@ static void Display(void)
 	}
 	glClearColor(0.04f, 0.06f, 0.12f, 1.0f);
 	glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
-	Scene_Draw(&gameData);
+	Scene_Draw(&gameData, clientWidth, clientHeight);
 	glutSwapBuffers();
 }
 
@@ -77,6 +92,7 @@ static void Shutdown(void)
 
 	Log_Info("Shutting down GSLib.");
 	gslibInitialized = 0;
+	MenuBgm_Shutdown();
 	gsFinishInput();
 	gsFinishGraphics();
 	Font_Shutdown();
@@ -90,6 +106,7 @@ static void Update(void)
 
 	const float deltaSeconds = static_cast<float>(gsFrameTimerGetTime() / GAME_FPS);
 	Scene_Update(&gameData, deltaSeconds);
+	MenuBgm_Update(BgmForScene(gameData.scene), deltaSeconds);
 	if (gameData.scene == SCENE_QUIT)
 	{
 		Log_Info("Quit requested.");
