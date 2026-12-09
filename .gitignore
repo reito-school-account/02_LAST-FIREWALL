@@ -364,3 +364,6 @@ FodyWeavers.xsd
 /assets/font/x12y16pxLineLinker.ttf
 /font.cpp
 /assets/font/TitleFont.ttf
+/assets/bgm/StageSelect.wav
+/assets/bgm/Menu_lobby_BGM.mp3
+/assets/bgm/StageSelect.mp3
