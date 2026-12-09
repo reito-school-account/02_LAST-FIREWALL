@@ -26,8 +26,13 @@ struct StageRun
 	LevelUp levelUp;
 	std::vector<StageEnemy> enemies;
 	std::vector<GSvector2> experienceDrops;
+	StageWave endlessWave;      // エンドレスモードの現在ウェーブ（動的生成）
 	int coreHp;
 	int coreMaxHp;
+	int score;                  // エンドレスモードのスコア
+	int bestScore;              // 開始時の自己ベスト（HUD表示用）
+	int kills;                  // 敵の撃破数
+	float elapsedSeconds;       // 実プレイ経過時間
 	size_t waveIndex;
 	size_t spawnIndex;
 	float spawnTimer;
@@ -36,9 +41,11 @@ struct StageRun
 	float attackEffectSeconds;
 	float coreHitSeconds;
 	float clearPickupSeconds;
+	float noticeSeconds;        // ウェーブクリア・強襲報酬などの通知残り時間
+	char noticeText[96];
 };
 
-void StageRun_Begin(StageRun& run, const StageDefinition& definition, PlayerStats stats, bool endless);
+void StageRun_Begin(StageRun& run, const StageDefinition& definition, PlayerStats stats, bool endless, int bestScore = 0);
 void StageRun_Resize(StageRun& run, int width, int height);
 StageResult StageRun_Update(StageRun& run, float deltaSeconds);
 void StageRun_Draw(const StageRun& run, const char* stageName);

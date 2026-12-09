@@ -31,10 +31,18 @@ typedef struct GameData
 	bool endlessMode;
 	int stageCleared[STAGE_COUNT];
 	int upgradeLevel[UPGRADE_COUNT];
+	int endlessBestScore;
+	int endlessBestWave;
+	int lastEndlessScore;
+	int lastEndlessWave;
+	int lastEndlessKills;
+	float lastEndlessSeconds;
+	bool endlessNewRecord;
 }
 GameData;
 
 void Scene_Initialize(GameData* data);
+void Scene_SaveEndlessRecord(const GameData* data);
 void Scene_Update(GameData* data, float deltaSeconds);
 void Scene_Draw(const GameData* data, int width, int height);
 

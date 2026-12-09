@@ -1,4 +1,4 @@
-#include "StageRun.h"
+﻿#include "StageRun.h"
 
 #include "ui.h"
 #include "LevelUp.h"
@@ -19,7 +19,95 @@ namespace
 	const GScolor READY_COLOR = { 0.39f, 1.0f, 0.72f, 1.0f };
 	const GScolor HUD_BACKGROUND = { 0.035f, 0.065f, 0.12f, 0.82f };
 	const GScolor EXPERIENCE_COLOR = { 0.66f, 0.52f, 1.0f, 1.0f };
+	const GScolor ASSAULT_COLOR = { 1.0f, 0.66f, 0.24f, 1.0f };
 
+	bool IsEndlessAssaultWave(size_t waveIndex)
+	{
+		return (waveIndex + 1) % 5 == 0;
+	}
+
+	float EndlessHpScale(size_t waveIndex)
+	{
+		const float w = static_cast<float>(waveIndex);
+		return 1.0f + 0.15f * w + 0.015f * w * w;
+	}
+
+	float EndlessSpeedScale(size_t waveIndex)
+	{
+		const float w = static_cast<float>(waveIndex);
+		return std::fmin(1.80f, 1.0f + 0.035f * w);
+	}
+
+	float EndlessPowerScale(size_t waveIndex)
+	{
+		const float w = static_cast<float>(waveIndex);
+		return 1.0f + 0.08f * w;
+	}
+
+	int EnemyScore(EnemyKind kind, size_t waveIndex)
+	{
+		int base = 100;
+		if (kind == EnemyKind::Runner) base = 150;
+		else if (kind == EnemyKind::Brute) base = 300;
+		const float multiplier = 1.0f + 0.10f * static_cast<float>(waveIndex);
+		return static_cast<int>(base * multiplier + 0.5f);
+	}
+
+	StageWave BuildEndlessWave(size_t waveIndex)
+	{
+		static std::mt19937 random{ std::random_device{}() };
+		const size_t waveNumber = waveIndex + 1;
+		const bool assault = IsEndlessAssaultWave(waveIndex);
+
+		StageWave wave = {};
+		wave.preparationSeconds = waveIndex == 0 ? 3.0f : (assault ? 4.5f : 3.5f);
+
+		float interval = 1.05f * std::pow(0.93f, static_cast<float>(waveIndex));
+		if (assault) interval *= 0.86f;
+		if (interval < 0.16f) interval = 0.16f;
+		wave.spawnInterval = interval;
+
+		size_t count = 18 + waveIndex * 6;
+		if (assault) count += 8;
+		if (count > 200) count = 200;
+		wave.spawns.reserve(count);
+
+		float bruteRate = 0.0f;
+		float runnerRate = 0.25f;
+		if (waveNumber == 1)
+		{
+			bruteRate = 0.0f;
+			runnerRate = 0.25f;
+		}
+		else if (waveNumber == 2)
+		{
+			bruteRate = 0.10f;
+			runnerRate = 0.35f;
+		}
+		else
+		{
+			bruteRate = std::fmin(0.45f, 0.12f + 0.025f * static_cast<float>(waveIndex));
+			if (assault) bruteRate = std::fmin(0.55f, bruteRate + 0.12f);
+			runnerRate = std::fmin(0.42f, 0.28f + 0.012f * static_cast<float>(waveIndex));
+		}
+
+		std::uniform_real_distribution<float> roll(0.0f, 1.0f);
+		for (size_t i = 0; i < count; ++i)
+		{
+			if (assault && i + 3 >= count)
+			{
+				wave.spawns.push_back(EnemyKind::Brute);
+				continue;
+			}
+			const float r = roll(random);
+			if (r < bruteRate) wave.spawns.push_back(EnemyKind::Brute);
+			else if (r < bruteRate + runnerRate) wave.spawns.push_back(EnemyKind::Runner);
+			else wave.spawns.push_back(EnemyKind::Virus);
+		}
+		return wave;
+	}
+
+	// 敵の位置 a と b の距離の二乗を返す。平方根を取るより高速。
 	float DistanceSquared(GSvector2 a, GSvector2 b)
 	{
 		const float dx = b.x - a.x;
@@ -34,6 +122,7 @@ namespace
 
 	const StageWave& CurrentWave(const StageRun& run)
 	{
+		if (run.endless) return run.endlessWave;
 		return run.definition->waves[run.waveIndex % run.definition->waves.size()];
 	}
 
@@ -74,12 +163,24 @@ namespace
 	{
 		const StageWave& wave = CurrentWave(run);
 		run.spawnTimer -= deltaSeconds;
+		const float hpScale = run.endless ? EndlessHpScale(run.waveIndex) : 1.0f;
+		const float speedScale = run.endless ? EndlessSpeedScale(run.waveIndex) : 1.0f;
+		const float powerScale = run.endless ? EndlessPowerScale(run.waveIndex) : 1.0f;
 		while (run.spawnIndex < wave.spawns.size() && run.spawnTimer <= 0.0f)
 		{
 			const EnemyKind kind = wave.spawns[run.spawnIndex++];
 			const EnemyStats stats = Enemy_GetStats(kind);
 			const GSvector2 position = RandomSpawnPosition(run.arena, stats.radius);
-			run.enemies.push_back({ position, kind, stats.hp });
+			int maxHp = static_cast<int>(stats.hp * hpScale + 0.5f);
+			if (maxHp < 1) maxHp = 1;
+			StageEnemy enemy = {};
+			enemy.position = position;
+			enemy.kind = kind;
+			enemy.hp = maxHp;
+			enemy.maxHp = maxHp;
+			enemy.speedScale = speedScale;
+			enemy.powerScale = powerScale;
+			run.enemies.push_back(enemy);
 			run.spawnTimer += wave.spawnInterval;
 		}
 	}
@@ -172,7 +273,8 @@ namespace
 				enemy.hitSlowSeconds -= deltaSeconds;
 				slow = std::fmin(slow, enemy.hitSlowScale);
 			}
-			AdvanceEnemy(enemy, decoy != nullptr ? decoy->position : run.core, stats.speed * slow * deltaSeconds);
+			AdvanceEnemy(enemy, decoy != nullptr ? decoy->position : run.core,
+				stats.speed * enemy.speedScale * slow * deltaSeconds);
 
 			enemy.position.x += enemy.knockVelocity.x * deltaSeconds;
 			enemy.position.y += enemy.knockVelocity.y * deltaSeconds;
@@ -180,16 +282,17 @@ namespace
 			enemy.knockVelocity.y *= knockDecay;
 			KeepInArena(enemy, run.arena);
 
+			const float damageScale = enemy.attackScale * enemy.powerScale;
 			if (decoy != nullptr && IsWithin(enemy.position, decoy->position, OBSERVER_RADIUS + stats.radius))
 			{
-				Observer_DamageDecoy(*decoy, static_cast<float>(ScaledDamage(stats.coreDamage, enemy.attackScale)));
+				Observer_DamageDecoy(*decoy, static_cast<float>(ScaledDamage(stats.coreDamage, damageScale)));
 				enemy.hp = 0;
 				enemy.reachedTarget = true;
 				if (decoy->hp <= 0.0f) decoy = ObserverManager_FindDecoy(run.observers);
 			}
 			else if (IsWithin(enemy.position, run.core, CORE_RADIUS + stats.radius))
 			{
-				run.coreHp -= ScaledDamage(stats.coreDamage, enemy.attackScale);
+				run.coreHp -= ScaledDamage(stats.coreDamage, damageScale);
 				if (run.coreHp < 0) run.coreHp = 0;
 				run.coreHitSeconds = 0.22f;
 				enemy.hp = 0;
@@ -197,7 +300,7 @@ namespace
 			}
 			else if (IsWithin(enemy.position, run.player.position, stats.radius + PLAYER_COLLISION_RADIUS))
 			{
-				Player_TakeDamage(run.player, ScaledDamage(stats.contactDamage, enemy.attackScale));
+				Player_TakeDamage(run.player, ScaledDamage(stats.contactDamage, damageScale));
 			}
 		}
 	}
@@ -219,6 +322,11 @@ namespace
 
 			if (!enemy.reachedTarget)
 			{
+				++run.kills;
+				if (run.endless)
+				{
+					run.score += EnemyScore(enemy.kind, run.waveIndex);
+				}
 				run.experienceDrops.push_back(enemy.position);
 				Player_Heal(run.player, playerDrain);
 				if (run.coreHp > 0)
@@ -289,8 +397,9 @@ namespace
 			const float width = stats.radius * 2.0f;
 			const float x = enemy.position.x - stats.radius;
 			const float y = enemy.position.y - stats.radius - 6.0f;
+			const int maxHp = enemy.maxHp > 0 ? enemy.maxHp : stats.hp;
 			Ui_Rect(x, y, width, 3.0f, &ARENA_COLOR);
-			Ui_Rect(x, y, width * enemy.hp / stats.hp, 3.0f, &stats.color);
+			Ui_Rect(x, y, width * enemy.hp / maxHp, 3.0f, &stats.color);
 		}
 	}
 
@@ -420,7 +529,7 @@ namespace
 		{
 			Ui_Text(x + 10.0f * scale, y + 8.0f * scale, size, "OVERCLOCK 待機中", &COLOR_CYAN);
 			Ui_Text(x + 10.0f * scale, y + 34.0f * scale, static_cast<int>(13.0f * scale) + 1,
-				"Shift：発動（1回のみ）", &COLOR_WHITE);
+				run.endless ? "Shift：発動（5WAVE毎に回復）" : "Shift：発動（1回のみ）", &COLOR_WHITE);
 		}
 		else
 		{
@@ -452,15 +561,18 @@ namespace
 		Ui_Text(margin, margin + 54.0f * scale, bodySize, stageName, &COLOR_WHITE);
 
 		Ui_Rect(waveX, margin, waveWidth, 50.0f * scale, &HUD_BACKGROUND);
+		const bool assaultWave = run.endless && IsEndlessAssaultWave(run.waveIndex);
 		if (run.endless)
 		{
-			std::snprintf(text, sizeof(text), "WAVE %zu", run.waveIndex + 1);
+			if (assaultWave) std::snprintf(text, sizeof(text), "WAVE %zu [強襲]", run.waveIndex + 1);
+			else std::snprintf(text, sizeof(text), "WAVE %zu", run.waveIndex + 1);
 		}
 		else
 		{
 			std::snprintf(text, sizeof(text), "WAVE %zu / %zu", run.waveIndex + 1, run.definition->waves.size());
 		}
-		Ui_CenterText(waveCenter, margin + 4.0f * scale, static_cast<int>(19.0f * scale) + 1, text, &COLOR_CYAN);
+		Ui_CenterText(waveCenter, margin + 4.0f * scale, static_cast<int>(19.0f * scale) + 1, text,
+			assaultWave ? &ASSAULT_COLOR : &COLOR_CYAN);
 		const StageWave& wave = CurrentWave(run);
 		if (run.spawnIndex == 0 && run.spawnTimer > 0.0f)
 		{
@@ -477,6 +589,31 @@ namespace
 		}
 		Ui_CenterText(waveCenter, margin + 27.0f * scale, bodySize, text, &COLOR_WHITE);
 
+		if (run.endless)
+		{
+			const float scoreY = margin + 56.0f * scale;
+			const int smallSize = static_cast<int>(13.0f * scale) + 1;
+			const int displayBest = run.score > run.bestScore ? run.score : run.bestScore;
+			const int totalSec = static_cast<int>(run.elapsedSeconds);
+			Ui_Rect(waveX, scoreY, waveWidth, 64.0f * scale, &HUD_BACKGROUND);
+			std::snprintf(text, sizeof(text), "SCORE  %d", run.score);
+			Ui_Text(waveX + 10.0f * scale, scoreY + 6.0f * scale, bodySize, text,
+				run.score > run.bestScore && run.bestScore > 0 ? &ASSAULT_COLOR : &COLOR_CYAN);
+			std::snprintf(text, sizeof(text), "BEST   %d", displayBest);
+			Ui_Text(waveX + 10.0f * scale, scoreY + 26.0f * scale, smallSize, text, &COLOR_WHITE);
+			std::snprintf(text, sizeof(text), "撃破 %d   %02d:%02d", run.kills, totalSec / 60, totalSec % 60);
+			Ui_Text(waveX + 10.0f * scale, scoreY + 44.0f * scale, smallSize, text, &COLOR_GRAY);
+		}
+
+		if (run.noticeSeconds > 0.0f && run.noticeText[0] != '\0')
+		{
+			const float bannerW = 420.0f * scale;
+			const float bannerY = margin + 62.0f * scale;
+			Ui_Rect(centerX - bannerW * 0.5f, bannerY, bannerW, 34.0f * scale, &HUD_BACKGROUND);
+			Ui_CenterText(centerX, bannerY + 7.0f * scale, static_cast<int>(17.0f * scale) + 1,
+				run.noticeText, &ASSAULT_COLOR);
+		}
+
 		const float hpY = height - 110.0f * scale;
 		Ui_Rect(centerX - 186.0f * scale, hpY, 372.0f * scale, 78.0f * scale, &HUD_BACKGROUND);
 		DrawHp(centerX, hpY + 5.0f * scale, scale, "中央コア", run.coreHp, run.coreMaxHp, COLOR_CYAN);
@@ -488,7 +625,7 @@ namespace
 	}
 }
 
-void StageRun_Begin(StageRun& run, const StageDefinition& definition, PlayerStats stats, bool endless)
+void StageRun_Begin(StageRun& run, const StageDefinition& definition, PlayerStats stats, bool endless, int bestScore)
 {
 	run = {};
 	run.definition = &definition;
@@ -497,8 +634,17 @@ void StageRun_Begin(StageRun& run, const StageDefinition& definition, PlayerStat
 	run.core = definition.core;
 	run.coreHp = definition.coreHp;
 	run.coreMaxHp = definition.coreHp;
+	run.bestScore = bestScore;
 	run.clearPickupSeconds = CLEAR_PICKUP_SECONDS;
-	run.spawnTimer = definition.waves[0].preparationSeconds;
+	if (endless)
+	{
+		run.endlessWave = BuildEndlessWave(0);
+		run.spawnTimer = run.endlessWave.preparationSeconds;
+	}
+	else
+	{
+		run.spawnTimer = definition.waves[0].preparationSeconds;
+	}
 	Player_Reset(run.player, definition.playerSpawn, stats);
 }
 
@@ -544,8 +690,10 @@ StageResult StageRun_Update(StageRun& run, float deltaSeconds)
 	CollectExperienceDrops(run);
 	if (run.levelUp.phase != LevelUpPhase::Inactive) return StageResult::Playing;
 
+	run.elapsedSeconds += deltaSeconds;
 	run.attackEffectSeconds -= deltaSeconds;
 	run.coreHitSeconds -= deltaSeconds;
+	if (run.noticeSeconds > 0.0f) run.noticeSeconds -= deltaSeconds;
 	ObserverManager_Update(run.observers, run.enemies, run.player, run.core, run.coreHp, run.coreMaxHp, deltaSeconds);
 	SpawnEnemies(run, deltaSeconds);
 	AttackInFront(run);
@@ -562,7 +710,38 @@ StageResult StageRun_Update(StageRun& run, float deltaSeconds)
 			? StageResult::Clear : StageResult::Playing;
 	}
 
+	if (run.endless)
+	{
+		const size_t clearedWave = run.waveIndex + 1;
+		const bool clearedAssault = IsEndlessAssaultWave(run.waveIndex);
+		const int bonus = static_cast<int>(500 * clearedWave * (clearedAssault ? 2 : 1));
+		run.score += bonus;
+		if (clearedAssault)
+		{
+			run.player.overclockUsed = false;
+			Player_Heal(run.player, static_cast<int>(run.player.stats.maxHp * 0.20f + 0.5f));
+			if (run.coreHp > 0)
+			{
+				run.coreHp += static_cast<int>(run.coreMaxHp * 0.20f + 0.5f);
+				if (run.coreHp > run.coreMaxHp) run.coreHp = run.coreMaxHp;
+			}
+			std::snprintf(run.noticeText, sizeof(run.noticeText),
+				"強襲WAVE突破! +%d  OC回復＆HP回復", bonus);
+			run.noticeSeconds = 3.5f;
+		}
+		else
+		{
+			std::snprintf(run.noticeText, sizeof(run.noticeText),
+				"WAVE %zu CLEAR!  BONUS +%d", clearedWave, bonus);
+			run.noticeSeconds = 2.4f;
+		}
+	}
+
 	++run.waveIndex;
+	if (run.endless)
+	{
+		run.endlessWave = BuildEndlessWave(run.waveIndex);
+	}
 	run.spawnIndex = 0;
 	run.spawnTimer = CurrentWave(run).preparationSeconds;
 	return StageResult::Playing;

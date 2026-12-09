@@ -284,7 +284,7 @@ namespace
 		{
 			// 最大HPの○％。攻撃の種類で割合が変わり、レベルでも少し伸びる。
 			const float percent = stats.divisionPercent * (1.0f + DIVISION_PER_LEVEL * (unit.level - 1));
-			const float maxHp = static_cast<float>(Enemy_GetStats(target->kind).hp);
+			const float maxHp = static_cast<float>(target->maxHp > 0 ? target->maxHp : Enemy_GetStats(target->kind).hp);
 			Hit(*target, maxHp * percent * damageScale);
 			break;
 		}

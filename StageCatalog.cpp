@@ -16,7 +16,7 @@ namespace
 		int coreHp;
 	};
 
-	// ステージを増やすときは、CSVを作ってここにパスを書く。
+	// ステージ管理。
 	const StageEntry STAGES[] = {
 		{ "BIOS GATE", "assets/stages/stage01.csv", 100 },
 		{ "カーネルウェイ", "assets/stages/stage02.csv", 110 },
@@ -27,8 +27,7 @@ namespace
 	};
 	static_assert(sizeof(STAGES) / sizeof(STAGES[0]) == STAGE_COUNT, "Stage count mismatch");
 
-	// CSVの1文字を敵に変換して wave に追加する。
-	// false を返すと、このステージは読み込み失敗になる。
+	// false を返すと、このステージは読み込み失敗　開発中になる
 	bool AddEnemy(StageWave& wave, char symbol, const char* path, int lineNumber)
 	{
 		switch (symbol)
@@ -109,17 +108,20 @@ namespace
 	}
 }
 
+//	ステージの名前を返す。範囲外は空文字。
 const char* Stage_GetName(int stageIndex)
 {
 	if (stageIndex < 0 || stageIndex >= STAGE_COUNT) return "";
 	return STAGES[stageIndex].name;
 }
 
+//	ステージの説明を返す。範囲外は空文字。
 bool Stage_IsAvailable(int stageIndex)
 {
 	return stageIndex >= 0 && stageIndex < STAGE_COUNT && STAGES[stageIndex].wavePath != nullptr;
 }
 
+//	ステージの定義を読み込む。失敗したら nullptr を返す。
 const StageDefinition* Stage_Load(int stageIndex)
 {
 	// 同時に遊ぶステージは1つなので、読み込み先も1つでよい。

@@ -26,6 +26,11 @@ struct StageEnemy
 	GSvector2 position;
 	EnemyKind kind;
 	int hp;
+	int maxHp;
+
+	// エンドレスモード等でウェーブ進行に応じて乗る基本倍率。通常ステージでは 1。
+	float speedScale = 1.0f;
+	float powerScale = 1.0f;
 
 	// コアやダミーにぶつかって消える敵。撃破扱いにしない（経験値もドレインもなし）。
 	bool reachedTarget = false;

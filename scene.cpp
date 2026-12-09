@@ -7,6 +7,31 @@
 #include "GameClear.h"
 #include "GameOver.h"
 #include "Log.h"
+#include <stdio.h>
+
+static const char ENDLESS_RECORD_PATH[] = "endless_record.txt";
+
+static void LoadEndlessRecord(GameData* data)
+{
+	FILE* file = nullptr;
+	int bestScore = 0;
+	int bestWave = 0;
+	if (fopen_s(&file, ENDLESS_RECORD_PATH, "r") != 0 || file == nullptr) return;
+	if (fscanf_s(file, "%d %d", &bestScore, &bestWave) == 2)
+	{
+		if (bestScore > 0) data->endlessBestScore = bestScore;
+		if (bestWave > 0) data->endlessBestWave = bestWave;
+	}
+	fclose(file);
+}
+
+void Scene_SaveEndlessRecord(const GameData* data)
+{
+	FILE* file = nullptr;
+	if (fopen_s(&file, ENDLESS_RECORD_PATH, "w") != 0 || file == nullptr) return;
+	fprintf(file, "%d %d\n", data->endlessBestScore, data->endlessBestWave);
+	fclose(file);
+}
 
 static const char* Scene_Name(SceneId scene)
 {
@@ -40,6 +65,14 @@ void Scene_Initialize(GameData* data)
 	{
 		data->upgradeLevel[i] = 0;
 	}
+	data->endlessBestScore = 0;
+	data->endlessBestWave = 0;
+	data->lastEndlessScore = 0;
+	data->lastEndlessWave = 0;
+	data->lastEndlessKills = 0;
+	data->lastEndlessSeconds = 0.0f;
+	data->endlessNewRecord = false;
+	LoadEndlessRecord(data);
 }
 
 void Scene_Update(GameData* data, float deltaSeconds)

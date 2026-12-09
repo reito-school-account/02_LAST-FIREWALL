@@ -85,7 +85,7 @@ namespace
 		const char* status = nullptr;
 		if (data->stageCleared[stage]) status = "CLEAR";
 		else if (!Stage_IsAvailable(stage)) status = "開発中";
-		else if (!playable) status = "前のステージで解放";
+		else if (!playable) status = "前のステージクリアで解放";
 		if (status != nullptr)
 		{
 			Ui_CenterText(labelX, y + 13.0f * scale, static_cast<int>(17.0f * scale) + 1,
@@ -166,8 +166,22 @@ namespace
 		Ui_Rect(x, y, cardWidth, cardHeight, endlessFocused && unlocked ? &COLOR_SELECT : &COLOR_PANEL);
 		Ui_CenterText(centerX, y + 12.0f * scale, static_cast<int>(24.0f * scale) + 1,
 			"スコアアタックモード", unlocked || endlessFocused ? &COLOR_WHITE : &COLOR_GRAY);
+		char subtext[64];
+		if (!unlocked)
+		{
+			std::snprintf(subtext, sizeof(subtext), "BIOS GATEクリアで解放");
+		}
+		else if (data->endlessBestScore > 0)
+		{
+			std::snprintf(subtext, sizeof(subtext), "BEST %d / WAVE %d",
+				data->endlessBestScore, data->endlessBestWave);
+		}
+		else
+		{
+			std::snprintf(subtext, sizeof(subtext), "∞ WAVE");
+		}
 		Ui_CenterText(centerX, y + 51.0f * scale, static_cast<int>(16.0f * scale) + 1,
-			unlocked ? "∞ WAVE" : "BIOS GATEクリアで解放", unlocked ? &COLOR_CYAN : &COLOR_GRAY);
+			subtext, unlocked ? &COLOR_CYAN : &COLOR_GRAY);
 	}
 
 	void DrawControls(const GameData* data, int height, float scale)
