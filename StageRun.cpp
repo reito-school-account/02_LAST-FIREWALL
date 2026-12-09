@@ -1,11 +1,13 @@
 #include "StageRun.h"
 
 #include "ui.h"
+#include "LevelUp.h"
 #include <GSgraphics_util.h>
 #include <cmath>
 #include <cstdio>
 #include <random>
 
+// ステージの進行状況を管理する
 namespace
 {
 	constexpr float CORE_RADIUS = 26.0f;
@@ -17,29 +19,6 @@ namespace
 	const GScolor READY_COLOR = { 0.39f, 1.0f, 0.72f, 1.0f };
 	const GScolor HUD_BACKGROUND = { 0.035f, 0.065f, 0.12f, 0.82f };
 	const GScolor EXPERIENCE_COLOR = { 0.66f, 0.52f, 1.0f, 1.0f };
-
-	struct EnemyStats
-	{
-		float speed;
-		float radius;
-		int hp;
-		int coreDamage;
-		int contactDamage;
-		GScolor color;
-	};
-
-	EnemyStats GetEnemyStats(EnemyKind kind)
-	{
-		switch (kind)
-		{
-		case EnemyKind::Runner:
-			return { 167.0f, 10.0f, 12, 8, 9, { 1.0f, 0.73f, 0.30f, 1.0f } };
-		case EnemyKind::Brute:
-			return { 69.0f, 17.0f, 48, 16, 16, { 0.83f, 0.45f, 1.0f, 1.0f } };
-		default:
-			return { 109.0f, 13.0f, 24, 10, 12, DAMAGE_COLOR };
-		}
-	}
 
 	float DistanceSquared(GSvector2 a, GSvector2 b)
 	{
@@ -98,38 +77,33 @@ namespace
 		while (run.spawnIndex < wave.spawns.size() && run.spawnTimer <= 0.0f)
 		{
 			const EnemyKind kind = wave.spawns[run.spawnIndex++];
-			const EnemyStats stats = GetEnemyStats(kind);
+			const EnemyStats stats = Enemy_GetStats(kind);
 			const GSvector2 position = RandomSpawnPosition(run.arena, stats.radius);
 			run.enemies.push_back({ position, kind, stats.hp });
 			run.spawnTimer += wave.spawnInterval;
 		}
 	}
 
-	void AttackNearestEnemy(StageRun& run)
+	// プレイヤーの攻撃。一定間隔で、マウスカーソルの向きの目の前を扇形に切りつける。
+	// 敵がいなくても振り、範囲に入った敵すべてに当たる。
+	void AttackInFront(StageRun& run)
 	{
-		if (!Player_WantsToAttack(run.player)) return;
-		float closest = PLAYER_ATTACK_RANGE * PLAYER_ATTACK_RANGE;
-		StageEnemy* target = nullptr;
+		if (!Player_CanAttack(run.player)) return;
 
+		const int power = Player_AttackPower(run.player);
 		for (StageEnemy& enemy : run.enemies)
 		{
-			const float distance = DistanceSquared(run.player.position, enemy.position);
-			if (distance <= closest)
-			{
-				closest = distance;
-				target = &enemy;
-			}
-		}
-		if (target == nullptr) return;
+			if (enemy.hp <= 0) continue;
+			const float radius = Enemy_GetStats(enemy.kind).radius;
+			if (!Player_IsInAttackArc(run.player, enemy.position, radius)) continue;
 
-		target->hp -= run.player.stats.attackPower;
-		if (target->hp <= 0)
-		{
-			run.experienceDrops.push_back(target->position);
+			int damage = static_cast<int>(power * enemy.damageTakenScale + 0.5f);
+			if (damage < 1) damage = 1;
+			enemy.hp -= damage;
 		}
 		run.attackFrom = run.player.position;
-		run.attackTo = target->position;
-		run.attackEffectSeconds = 0.10f;
+		run.attackDirection = run.player.facing;
+		run.attackEffectSeconds = 0.14f;
 		Player_OnAttack(run.player);
 	}
 
@@ -138,7 +112,7 @@ namespace
 		const int previousLevel = run.player.experience / PLAYER_EXP_PER_LEVEL;
 		for (size_t i = 0; i < run.experienceDrops.size();)
 		{
-			if (!IsWithin(run.experienceDrops[i], run.player.position, PLAYER_EXP_PICKUP_RADIUS))
+			if (!IsWithin(run.experienceDrops[i], run.player.position, Player_PickupRadius(run.player)))
 			{
 				++i;
 				continue;
@@ -149,7 +123,7 @@ namespace
 			run.experienceDrops.pop_back();
 		}
 		const int levelsGained = run.player.experience / PLAYER_EXP_PER_LEVEL - previousLevel;
-		TowerManager_GrantPlacements(run.towers, levelsGained);
+		LevelUp_Grant(run.levelUp, levelsGained, run.player, run.observers);
 	}
 
 	void AdvanceEnemy(StageEnemy& enemy, GSvector2 core, float travel)
@@ -166,40 +140,106 @@ namespace
 		enemy.position.y += (core.y - enemy.position.y) * fraction;
 	}
 
+	int ScaledDamage(int base, float scale)
+	{
+		const int damage = static_cast<int>(base * scale + 0.5f);
+		return damage < 1 ? 1 : damage;
+	}
+
+	void KeepInArena(StageEnemy& enemy, const GSrect& arena)
+	{
+		if (enemy.position.x < arena.left) enemy.position.x = arena.left;
+		if (enemy.position.x > arena.right) enemy.position.x = arena.right;
+		if (enemy.position.y < arena.top) enemy.position.y = arena.top;
+		if (enemy.position.y > arena.bottom) enemy.position.y = arena.bottom;
+	}
+
 	void UpdateEnemies(StageRun& run, float deltaSeconds)
 	{
+		// ダミーが生きている間は、すべての敵がコアよりダミーを狙う。
+		PlacedObserver* decoy = ObserverManager_FindDecoy(run.observers);
+		const float knockDecay = std::exp(-ENEMY_KNOCKBACK_DECAY * deltaSeconds);
+
 		for (StageEnemy& enemy : run.enemies)
 		{
 			if (enemy.hp <= 0) continue;
 
-			const EnemyStats stats = GetEnemyStats(enemy.kind);
-			AdvanceEnemy(enemy, run.core, stats.speed * deltaSeconds);
+			const EnemyStats stats = Enemy_GetStats(enemy.kind);
 
-			if (IsWithin(enemy.position, run.core, CORE_RADIUS + stats.radius))
+			float slow = enemy.fieldSlowScale;
+			if (enemy.hitSlowSeconds > 0.0f)
 			{
-				run.coreHp -= stats.coreDamage;
+				enemy.hitSlowSeconds -= deltaSeconds;
+				slow = std::fmin(slow, enemy.hitSlowScale);
+			}
+			AdvanceEnemy(enemy, decoy != nullptr ? decoy->position : run.core, stats.speed * slow * deltaSeconds);
+
+			enemy.position.x += enemy.knockVelocity.x * deltaSeconds;
+			enemy.position.y += enemy.knockVelocity.y * deltaSeconds;
+			enemy.knockVelocity.x *= knockDecay;
+			enemy.knockVelocity.y *= knockDecay;
+			KeepInArena(enemy, run.arena);
+
+			if (decoy != nullptr && IsWithin(enemy.position, decoy->position, OBSERVER_RADIUS + stats.radius))
+			{
+				Observer_DamageDecoy(*decoy, static_cast<float>(ScaledDamage(stats.coreDamage, enemy.attackScale)));
+				enemy.hp = 0;
+				enemy.reachedTarget = true;
+				if (decoy->hp <= 0.0f) decoy = ObserverManager_FindDecoy(run.observers);
+			}
+			else if (IsWithin(enemy.position, run.core, CORE_RADIUS + stats.radius))
+			{
+				run.coreHp -= ScaledDamage(stats.coreDamage, enemy.attackScale);
 				if (run.coreHp < 0) run.coreHp = 0;
 				run.coreHitSeconds = 0.22f;
 				enemy.hp = 0;
+				enemy.reachedTarget = true;
 			}
 			else if (IsWithin(enemy.position, run.player.position, stats.radius + PLAYER_COLLISION_RADIUS))
 			{
-				Player_TakeDamage(run.player, stats.contactDamage);
+				Player_TakeDamage(run.player, ScaledDamage(stats.contactDamage, enemy.attackScale));
 			}
 		}
+	}
+
+	// 倒された敵をまとめて片づける。ここでだけ撃破の報酬（経験値・キラードレイン）を与える。
+	void ReapEnemies(StageRun& run)
+	{
+		const int playerDrain = Buff_PlayerDrain(run.player.buffLevel[BUFF_DRAIN_PLAYER]);
+		const int coreDrain = Buff_CoreDrain(run.player.buffLevel[BUFF_DRAIN_CORE]);
 
 		for (size_t i = 0; i < run.enemies.size();)
 		{
-			if (run.enemies[i].hp <= 0)
-			{
-				run.enemies[i] = run.enemies.back();
-				run.enemies.pop_back();
-			}
-			else
+			const StageEnemy enemy = run.enemies[i];
+			if (enemy.hp > 0)
 			{
 				++i;
+				continue;
 			}
+
+			if (!enemy.reachedTarget)
+			{
+				run.experienceDrops.push_back(enemy.position);
+				Player_Heal(run.player, playerDrain);
+				if (run.coreHp > 0)
+				{
+					run.coreHp += coreDrain;
+					if (run.coreHp > run.coreMaxHp) run.coreHp = run.coreMaxHp;
+				}
+			}
+			run.enemies[i] = run.enemies.back();
+			run.enemies.pop_back();
 		}
+	}
+
+	// コア防御バフでコアの最大HPが増えたら、増えたぶんを現在のHPにも足す。
+	void SyncCoreMaxHp(StageRun& run)
+	{
+		const int maxHp = static_cast<int>(run.definition->coreHp *
+			Buff_CoreHpScale(run.player.buffLevel[BUFF_CORE_DEFENSE]) + 0.5f);
+		if (maxHp <= run.coreMaxHp) return;
+		run.coreHp += maxHp - run.coreMaxHp;
+		run.coreMaxHp = maxHp;
 	}
 
 	void DrawDisc(GSvector2 position, float radius, const GScolor& color)
@@ -244,7 +284,7 @@ namespace
 	{
 		for (const StageEnemy& enemy : run.enemies)
 		{
-			const EnemyStats stats = GetEnemyStats(enemy.kind);
+			const EnemyStats stats = Enemy_GetStats(enemy.kind);
 			DrawDisc(enemy.position, stats.radius, stats.color);
 			const float width = stats.radius * 2.0f;
 			const float x = enemy.position.x - stats.radius;
@@ -254,20 +294,42 @@ namespace
 		}
 	}
 
+	// 前方攻撃の扇形。外側の弧と、両端への線を点で描く。
 	void DrawAttack(const StageRun& run)
 	{
 		if (run.attackEffectSeconds <= 0.0f) return;
 
-		for (int i = 0; i <= 12; ++i)
+		const float halfArc = PLAYER_ATTACK_ARC_DEGREES * 0.5f * 3.14159265f / 180.0f;
+		const float baseAngle = std::atan2(run.attackDirection.y, run.attackDirection.x);
+		const GScolor edge = { 0.30f, 0.90f, 1.0f, 0.55f };
+		const int steps = 16;
+
+		for (int i = 0; i <= steps; ++i)
 		{
-			const float t = i / 12.0f;
-			const GSvector2 point = {
-				run.attackFrom.x + (run.attackTo.x - run.attackFrom.x) * t,
-				run.attackFrom.y + (run.attackTo.y - run.attackFrom.y) * t
-			};
-			DrawDisc(point, 2.5f, COLOR_CYAN);
+			const float angle = baseAngle - halfArc + (halfArc * 2.0f) * i / steps;
+			for (int ring = 0; ring < 3; ++ring)
+			{
+				const float distance = PLAYER_ATTACK_RANGE * (1.0f - 0.18f * ring);
+				const GSvector2 point = {
+					run.attackFrom.x + std::cos(angle) * distance,
+					run.attackFrom.y + std::sin(angle) * distance
+				};
+				DrawDisc(point, ring == 0 ? 3.5f : 2.0f, ring == 0 ? COLOR_WHITE : edge);
+			}
 		}
-		DrawRing(run.attackTo, 19.0f, COLOR_WHITE);
+		for (int side = 0; side < 2; ++side)
+		{
+			const float angle = baseAngle + (side == 0 ? -halfArc : halfArc);
+			for (int i = 1; i <= 6; ++i)
+			{
+				const float distance = PLAYER_ATTACK_RANGE * i / 6.0f;
+				const GSvector2 point = {
+					run.attackFrom.x + std::cos(angle) * distance,
+					run.attackFrom.y + std::sin(angle) * distance
+				};
+				DrawDisc(point, 2.0f, edge);
+			}
+		}
 	}
 
 	void DrawMeter(float x, float y, float width, float height, int amount, int capacity, const GScolor& color)
@@ -286,6 +348,84 @@ namespace
 		Ui_CenterText(centerX, y, static_cast<int>(16.0f * scale) + 1, text, &COLOR_WHITE);
 		DrawMeter(centerX - 174.0f * scale, y + 22.0f * scale,
 			348.0f * scale, 7.0f * scale, hp, maxHp, color);
+	}
+
+	// 取ったバフとオブザーバーのレベル一覧。
+	void DrawLoadout(const StageRun& run, float scale, float margin, float top)
+	{
+		const int size = static_cast<int>(13.0f * scale) + 1;
+		const float lineHeight = 17.0f * scale;
+		const GScolor buffColor = { 0.62f, 1.0f, 0.72f, 1.0f };
+		char text[64];
+
+		int lines = 0;
+		for (int kind = 0; kind < BUFF_COUNT; ++kind)
+		{
+			if (run.player.buffLevel[kind] > 0) ++lines;
+		}
+		lines += static_cast<int>(run.observers.units.size());
+		const int fit = static_cast<int>((run.arena.bottom - margin - top - 8.0f * scale) / lineHeight);
+		if (lines > fit) lines = fit;
+		if (lines <= 0) return;
+
+		Ui_Rect(margin, top, 200.0f * scale, lines * lineHeight + 8.0f * scale, &HUD_BACKGROUND);
+		float y = top + 4.0f * scale;
+		int drawn = 0;
+		for (int kind = 0; kind < BUFF_COUNT && drawn < lines; ++kind)
+		{
+			if (run.player.buffLevel[kind] == 0) continue;
+			std::snprintf(text, sizeof(text), "%s  Lv%d", Buff_Name(kind), run.player.buffLevel[kind]);
+			Ui_Text(margin + 8.0f * scale, y, size, text, &buffColor);
+			y += lineHeight;
+			++drawn;
+		}
+		for (const PlacedObserver& unit : run.observers.units)
+		{
+			if (drawn >= lines) break;
+			std::snprintf(text, sizeof(text), "%s  Lv%d", Observer_Name(unit.kind), unit.level);
+			Ui_Text(margin + 8.0f * scale, y, size, text, &COLOR_WHITE);
+			y += lineHeight;
+			++drawn;
+		}
+	}
+
+	// オーバークロックの状態。待機中・発動中・反動中・使用済み。
+	void DrawOverclock(const StageRun& run, float scale, float margin)
+	{
+		const Player& player = run.player;
+		const float width = 200.0f * scale;
+		const float x = run.arena.right - margin - width;
+		const float y = run.arena.bottom - 110.0f * scale;
+		const int size = static_cast<int>(15.0f * scale) + 1;
+		const GScolor active = { 1.0f, 0.62f, 0.18f, 1.0f };
+		const GScolor recoil = { 0.66f, 0.46f, 0.86f, 1.0f };
+		char text[64];
+
+		Ui_Rect(x, y, width, 60.0f * scale, &HUD_BACKGROUND);
+		if (player.overclockSeconds > 0.0f)
+		{
+			std::snprintf(text, sizeof(text), "OVERCLOCK  %.0f 秒", std::ceil(player.overclockSeconds));
+			Ui_Text(x + 10.0f * scale, y + 8.0f * scale, size, text, &active);
+			DrawMeter(x + 10.0f * scale, y + 38.0f * scale, width - 20.0f * scale, 8.0f * scale,
+				static_cast<int>(player.overclockSeconds * 10.0f), static_cast<int>(OVERCLOCK_SECONDS * 10.0f), active);
+		}
+		else if (player.debuffSeconds > 0.0f)
+		{
+			std::snprintf(text, sizeof(text), "反動  %.0f 秒", std::ceil(player.debuffSeconds));
+			Ui_Text(x + 10.0f * scale, y + 8.0f * scale, size, text, &recoil);
+			DrawMeter(x + 10.0f * scale, y + 38.0f * scale, width - 20.0f * scale, 8.0f * scale,
+				static_cast<int>(player.debuffSeconds * 10.0f), static_cast<int>(OVERCLOCK_DEBUFF_SECONDS * 10.0f), recoil);
+		}
+		else if (Player_IsOverclockReady(player))
+		{
+			Ui_Text(x + 10.0f * scale, y + 8.0f * scale, size, "OVERCLOCK 待機中", &COLOR_CYAN);
+			Ui_Text(x + 10.0f * scale, y + 34.0f * scale, static_cast<int>(13.0f * scale) + 1,
+				"Shift：発動（1回のみ）", &COLOR_WHITE);
+		}
+		else
+		{
+			Ui_Text(x + 10.0f * scale, y + 8.0f * scale, size, "OVERCLOCK 使用済み", &COLOR_GRAY);
+		}
 	}
 
 	void DrawHud(const StageRun& run, const char* stageName)
@@ -328,7 +468,7 @@ namespace
 		}
 		else if (IsFinalWave(run) && IsWaveFinished(run))
 		{
-			std::snprintf(text, sizeof(text), "経験値回収　残り %.0f 秒", std::ceil(run.clearPickupSeconds));
+			std::snprintf(text, sizeof(text), "ステージクリア　終了まで残り %.0f 秒", std::ceil(run.clearPickupSeconds));
 		}
 		else
 		{
@@ -339,10 +479,12 @@ namespace
 
 		const float hpY = height - 110.0f * scale;
 		Ui_Rect(centerX - 186.0f * scale, hpY, 372.0f * scale, 78.0f * scale, &HUD_BACKGROUND);
-		DrawHp(centerX, hpY + 5.0f * scale, scale, "中央コア", run.coreHp, run.definition->coreHp, COLOR_CYAN);
+		DrawHp(centerX, hpY + 5.0f * scale, scale, "中央コア", run.coreHp, run.coreMaxHp, COLOR_CYAN);
 		DrawHp(centerX, hpY + 40.0f * scale, scale, PLAYER_NAME, run.player.hp, run.player.stats.maxHp, READY_COLOR);
 		Ui_CenterText(centerX, height - 26.0f * scale, bodySize,
-			"WASD／矢印：移動　Space／Z：攻撃　ESC：戻る", &COLOR_WHITE);
+			"WASD／矢印：移動　マウス：向き（攻撃は自動）　Shift：オーバークロック　ESC：戻る", &COLOR_WHITE);
+		DrawLoadout(run, scale, margin, margin + 54.0f * scale + bodySize + 10.0f * scale);
+		DrawOverclock(run, scale, margin);
 	}
 }
 
@@ -354,6 +496,7 @@ void StageRun_Begin(StageRun& run, const StageDefinition& definition, PlayerStat
 	run.arena = definition.arena;
 	run.core = definition.core;
 	run.coreHp = definition.coreHp;
+	run.coreMaxHp = definition.coreHp;
 	run.clearPickupSeconds = CLEAR_PICKUP_SECONDS;
 	run.spawnTimer = definition.waves[0].preparationSeconds;
 	Player_Reset(run.player, definition.playerSpawn, stats);
@@ -374,32 +517,40 @@ void StageRun_Resize(StageRun& run, int width, int height)
 	resizePosition(run.player.position);
 	for (StageEnemy& enemy : run.enemies) resizePosition(enemy.position);
 	for (GSvector2& position : run.experienceDrops) resizePosition(position);
-	for (TowerPlacementRequest& request : run.towers.placementRequests) resizePosition(request.position);
+	for (PlacedObserver& unit : run.observers.units)
+	{
+		resizePosition(unit.position);
+		resizePosition(unit.aimTo);
+		resizePosition(unit.pulseCenter);
+	}
 	if (run.attackEffectSeconds > 0.0f)
 	{
 		resizePosition(run.attackFrom);
-		resizePosition(run.attackTo);
 	}
 	run.arena = { 0.0f, 0.0f, static_cast<float>(width), static_cast<float>(height) };
 }
 
 StageResult StageRun_Update(StageRun& run, float deltaSeconds)
 {
-	if (run.towers.phase != TowerBuildPhase::Inactive)
+	// 強化フェーズ中は戦場を止めて、候補選びと配置だけを進める。
+	if (run.levelUp.phase != LevelUpPhase::Inactive)
 	{
-		TowerManager_UpdateBuild(run.towers, run.arena);
+		LevelUp_Update(run.levelUp, run.player, run.observers, run.arena, run.core);
+		SyncCoreMaxHp(run);
 		return StageResult::Playing;
 	}
 
 	Player_Update(run.player, run.arena, deltaSeconds);
 	CollectExperienceDrops(run);
-	if (run.towers.phase != TowerBuildPhase::Inactive) return StageResult::Playing;
+	if (run.levelUp.phase != LevelUpPhase::Inactive) return StageResult::Playing;
 
 	run.attackEffectSeconds -= deltaSeconds;
 	run.coreHitSeconds -= deltaSeconds;
+	ObserverManager_Update(run.observers, run.enemies, run.player, run.core, run.coreHp, run.coreMaxHp, deltaSeconds);
 	SpawnEnemies(run, deltaSeconds);
-	AttackNearestEnemy(run);
+	AttackInFront(run);
 	UpdateEnemies(run, deltaSeconds);
+	ReapEnemies(run);
 
 	if (run.player.hp == 0 || run.coreHp == 0) return StageResult::Defeat;
 	if (!IsWaveFinished(run)) return StageResult::Playing;
@@ -421,10 +572,11 @@ void StageRun_Draw(const StageRun& run, const char* stageName)
 {
 	DrawArena(run);
 	DrawCore(run);
+	ObserverManager_Draw(run.observers);
 	DrawExperienceDrops(run);
 	DrawEnemies(run);
 	DrawAttack(run);
 	Player_Draw(run.player);
 	DrawHud(run, stageName);
-	TowerManager_DrawBuild(run.towers, run.arena);
+	LevelUp_Draw(run.levelUp, run.player, run.observers, run.arena);
 }

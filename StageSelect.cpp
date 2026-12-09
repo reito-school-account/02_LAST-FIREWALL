@@ -126,22 +126,23 @@ namespace
 	void DrawStageMap(const GameData* data, int width, int height, float scale)
 	{
 		const int headerHeight = static_cast<int>(103.0f * scale);
+		// 選択中のステージを、下の操作ガイドやスコアアタックのカードより上に置くための余白。
 		const int footerHeight = static_cast<int>(125.0f * scale);
 		const int mapHeight = height - headerHeight - footerHeight;
 		if (mapHeight <= 0) return;
 
 		const float startY = headerHeight + mapHeight * 0.5f - cameraY;
 
-		// ノードが上部のタイトルや下部の操作ガイドに重ならないよう、マップだけを切り抜く。
+		// 上部のタイトルに重ならないように上側だけを切り抜き、下側は画面の端まで描く。
 		glPushAttrib(GL_SCISSOR_BIT | GL_ENABLE_BIT);
 		glEnable(GL_SCISSOR_TEST);
-		glScissor(0, footerHeight, width, mapHeight);
+		glScissor(0, 0, width, height - headerHeight);
 		DrawStagePath(width, height, startY, scale);
 		for (int stage = 0; stage < STAGE_COUNT; ++stage)
 		{
 			const GSvector2 position = StagePosition(stage, width, startY);
 			if (position.y + 58.0f * scale < headerHeight ||
-				position.y - 58.0f * scale > height - footerHeight) continue;
+				position.y - 58.0f * scale > height) continue;
 			DrawStageNode(data, stage, position.x, position.y, scale);
 		}
 		glPopAttrib();
@@ -164,7 +165,7 @@ namespace
 		}
 		Ui_Rect(x, y, cardWidth, cardHeight, endlessFocused && unlocked ? &COLOR_SELECT : &COLOR_PANEL);
 		Ui_CenterText(centerX, y + 12.0f * scale, static_cast<int>(24.0f * scale) + 1,
-			"エンドレスモード", unlocked || endlessFocused ? &COLOR_WHITE : &COLOR_GRAY);
+			"スコアアタックモード", unlocked || endlessFocused ? &COLOR_WHITE : &COLOR_GRAY);
 		Ui_CenterText(centerX, y + 51.0f * scale, static_cast<int>(16.0f * scale) + 1,
 			unlocked ? "∞ WAVE" : "BIOS GATEクリアで解放", unlocked ? &COLOR_CYAN : &COLOR_GRAY);
 	}
@@ -174,7 +175,7 @@ namespace
 		const bool canDeploy = endlessFocused ? IsEndlessUnlocked(data) : CanDeploy(data, mapCursor);
 		const int fontSize = static_cast<int>(17.0f * scale) + 1;
 		Ui_Text(24.0f * scale, height - 73.0f * scale, fontSize,
-			endlessFocused ? "←：ステージマップへ" : "↑：次へ　↓：前へ　→：エンドレスへ", &COLOR_WHITE);
+			endlessFocused ? "←：ステージマップへ" : "↑：次へ　↓：前へ　→：スコアアタックへ", &COLOR_WHITE);
 		Ui_Text(24.0f * scale, height - 45.0f * scale, fontSize,
 			canDeploy ? "Enter：出撃　ESC：ロビーへ" : "ESC：ロビーへ", &COLOR_GRAY);
 	}

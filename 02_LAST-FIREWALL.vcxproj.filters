@@ -1,193 +1,238 @@
 <?xml version="1.0" encoding="utf-8"?>
 <Project ToolsVersion="4.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
   <ItemGroup>
-    <Filter Include="Source Files">
+    <Filter Include="01_Source Files">
       <UniqueIdentifier>{844036D4-B17A-4511-AFCC-4AE2B73E4701}</UniqueIdentifier>
       <Extensions>cpp;c;cc;cxx;c++;cppm;ixx</Extensions>
     </Filter>
-    <Filter Include="Source Files\Scenes">
+    <Filter Include="01_Source Files\Scenes">
       <UniqueIdentifier>{CD69EC19-087E-4A15-AE1B-5F471CA8616B}</UniqueIdentifier>
     </Filter>
-    <Filter Include="Header Files">
+    <Filter Include="01_Source Files\backend">
+      <UniqueIdentifier>{67bd09ef-1288-4e62-8aa4-a34163dbf7f0}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="01_Source Files\Player">
+      <UniqueIdentifier>{3CB8E913-5929-4862-8411-B6B97DD47037}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="01_Source Files\Stages">
+      <UniqueIdentifier>{38077574-96EB-4CB2-B32A-6F0E942C75C1}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="01_Source Files\Observers">
+      <UniqueIdentifier>{2C7CF9C3-E561-4EAC-9241-781A39868F86}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="01_Source Files\Audio">
+      <UniqueIdentifier>{8913C0D4-DEF2-44D9-AEB1-65EEC5F05FEB}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="02_Header Files">
       <UniqueIdentifier>{93995380-89BD-4B04-88EB-625FBE52EBFB}</UniqueIdentifier>
       <Extensions>h;hh;hpp;hxx;h++;inl;inc;ipp</Extensions>
     </Filter>
-    <Filter Include="Header Files\Scenes">
+    <Filter Include="02_Header Files\Scenes">
       <UniqueIdentifier>{302C3F47-6479-4C76-8F71-91B7213CE3BB}</UniqueIdentifier>
     </Filter>
-    <Filter Include="Source Files\backend">
-      <UniqueIdentifier>{67bd09ef-1288-4e62-8aa4-a34163dbf7f0}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="Source Files\Player">
-      <UniqueIdentifier>{3CB8E913-5929-4862-8411-B6B97DD47037}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="Header Files\Player">
+    <Filter Include="02_Header Files\Player">
       <UniqueIdentifier>{5EA8131B-56E2-4663-9FF6-30882415488A}</UniqueIdentifier>
     </Filter>
-    <Filter Include="Source Files\Stages">
-      <UniqueIdentifier>{38077574-96EB-4CB2-B32A-6F0E942C75C1}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="Header Files\Stages">
+    <Filter Include="02_Header Files\Stages">
       <UniqueIdentifier>{A4A67639-1009-431C-AB1F-BDF497FE095F}</UniqueIdentifier>
     </Filter>
-    <Filter Include="Source Files\Towers">
-      <UniqueIdentifier>{2C7CF9C3-E561-4EAC-9241-781A39868F86}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="Header Files\Towers">
+    <Filter Include="02_Header Files\Observers">
       <UniqueIdentifier>{A896040F-DE07-4935-B42D-331C4D7B85CF}</UniqueIdentifier>
     </Filter>
-    <Filter Include="Source Files\Audio">
-      <UniqueIdentifier>{8913C0D4-DEF2-44D9-AEB1-65EEC5F05FEB}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="Header Files\Audio">
+    <Filter Include="02_Header Files\Audio">
       <UniqueIdentifier>{B3899525-E648-434B-BDF2-F275227FC4FD}</UniqueIdentifier>
     </Filter>
-    <Filter Include="Assets">
+    <Filter Include="03_Assets">
       <UniqueIdentifier>{B4F7AE24-5C16-4304-BCA4-056A6385D94D}</UniqueIdentifier>
     </Filter>
-    <Filter Include="Assets\BGM">
+    <Filter Include="03_Assets\BGM">
       <UniqueIdentifier>{51CA8D61-C007-4D2A-80E1-A7AC4225A5BB}</UniqueIdentifier>
     </Filter>
-    <Filter Include="Assets\Stages">
+    <Filter Include="03_Assets\Stages">
       <UniqueIdentifier>{6E1B7C2A-9D34-4F58-A0C1-2B7E5D8F9A13}</UniqueIdentifier>
     </Filter>
-    <Filter Include="Assets\Font">
+    <Filter Include="03_Assets\Font">
       <UniqueIdentifier>{c830447b-3182-45cf-b4c9-2c9aaaa289a0}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="02_Header Files\Core">
+      <UniqueIdentifier>{e66bd9b8-fade-4741-9c56-e20d06efc8de}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="02_Header Files\Backend">
+      <UniqueIdentifier>{5e9a396f-b3a8-415f-b8a6-122a0fb1ec75}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="01_Source Files\Core">
+      <UniqueIdentifier>{ba390d47-e531-4deb-b1c7-41d71a584e73}</UniqueIdentifier>
     </Filter>
   </ItemGroup>
   <ItemGroup>
     <None Include=".gitattributes" />
     <None Include=".gitignore" />
     <None Include="assets\stages\stage01.csv">
-      <Filter>Assets\Stages</Filter>
+      <Filter>03_Assets\Stages</Filter>
+    </None>
+    <None Include="assets\stages\stage02.csv">
+      <Filter>03_Assets\Stages</Filter>
+    </None>
+    <None Include="assets\stages\stage03.csv">
+      <Filter>03_Assets\Stages</Filter>
+    </None>
+    <None Include="assets\stages\stage04.csv">
+      <Filter>03_Assets\Stages</Filter>
+    </None>
+    <None Include="assets\stages\stage05.csv">
+      <Filter>03_Assets\Stages</Filter>
+    </None>
+    <None Include="assets\stages\stage06.csv">
+      <Filter>03_Assets\Stages</Filter>
     </None>
   </ItemGroup>
   <ItemGroup>
     <Content Include="assets\bgm\Menu_lobby_BGM.mp3">
-      <Filter>Assets\BGM</Filter>
+      <Filter>03_Assets\BGM</Filter>
     </Content>
     <Content Include="assets\bgm\StageSelect.mp3" Condition="Exists('$(MSBuildProjectDirectory)\assets\bgm\StageSelect.mp3')">
-      <Filter>Assets\BGM</Filter>
+      <Filter>03_Assets\BGM</Filter>
     </Content>
   </ItemGroup>
   <ItemGroup>
-    <ClCompile Include="main.cpp">
-      <Filter>Source Files</Filter>
-    </ClCompile>
     <ClCompile Include="MenuBgm.cpp">
-      <Filter>Source Files\Audio</Filter>
+      <Filter>01_Source Files\Audio</Filter>
     </ClCompile>
-    <ClCompile Include="scene.cpp">
-      <Filter>Source Files</Filter>
+    <ClCompile Include="Buff.cpp">
+      <Filter>01_Source Files\Player</Filter>
+    </ClCompile>
+    <ClCompile Include="Enemy.cpp">
+      <Filter>01_Source Files\Stages</Filter>
     </ClCompile>
     <ClCompile Include="player.cpp">
-      <Filter>Source Files\Player</Filter>
+      <Filter>01_Source Files\Player</Filter>
     </ClCompile>
     <ClCompile Include="StageCatalog.cpp">
-      <Filter>Source Files\Stages</Filter>
+      <Filter>01_Source Files\Stages</Filter>
     </ClCompile>
     <ClCompile Include="StageRun.cpp">
-      <Filter>Source Files\Stages</Filter>
+      <Filter>01_Source Files\Stages</Filter>
     </ClCompile>
-    <ClCompile Include="TowerManager.cpp">
-      <Filter>Source Files\Towers</Filter>
+    <ClCompile Include="LevelUp.cpp">
+      <Filter>01_Source Files\Observers</Filter>
     </ClCompile>
-    <ClCompile Include="ui.cpp">
-      <Filter>Source Files</Filter>
-    </ClCompile>
-    <ClCompile Include="font.cpp">
-      <Filter>Source Files</Filter>
-    </ClCompile>
-    <ClCompile Include="Log.cpp">
-      <Filter>Source Files</Filter>
+    <ClCompile Include="Observer.cpp">
+      <Filter>01_Source Files\Observers</Filter>
     </ClCompile>
     <ClCompile Include="Ttitle.cpp">
-      <Filter>Source Files\Scenes</Filter>
+      <Filter>01_Source Files\Scenes</Filter>
     </ClCompile>
     <ClCompile Include="Lobby.cpp">
-      <Filter>Source Files\Scenes</Filter>
+      <Filter>01_Source Files\Scenes</Filter>
     </ClCompile>
     <ClCompile Include="StageSelect.cpp">
-      <Filter>Source Files\Scenes</Filter>
+      <Filter>01_Source Files\Scenes</Filter>
     </ClCompile>
     <ClCompile Include="GamePlay.cpp">
-      <Filter>Source Files\Scenes</Filter>
+      <Filter>01_Source Files\Scenes</Filter>
     </ClCompile>
     <ClCompile Include="GameOver.cpp">
-      <Filter>Source Files\Scenes</Filter>
+      <Filter>01_Source Files\Scenes</Filter>
     </ClCompile>
     <ClCompile Include="GameClear.cpp">
-      <Filter>Source Files\Scenes</Filter>
+      <Filter>01_Source Files\Scenes</Filter>
     </ClCompile>
     <ClCompile Include="CharacterTuning.cpp">
-      <Filter>Source Files\Scenes</Filter>
-    </ClCompile>
-    <ClCompile Include="Ranking_Database.cpp">
-      <Filter>Source Files</Filter>
+      <Filter>01_Source Files\Scenes</Filter>
     </ClCompile>
     <ClCompile Include="HWID.cpp">
-      <Filter>Source Files\backend</Filter>
+      <Filter>01_Source Files\backend</Filter>
+    </ClCompile>
+    <ClCompile Include="font.cpp">
+      <Filter>01_Source Files\Core</Filter>
+    </ClCompile>
+    <ClCompile Include="Log.cpp">
+      <Filter>01_Source Files\Core</Filter>
+    </ClCompile>
+    <ClCompile Include="main.cpp">
+      <Filter>01_Source Files\Core</Filter>
+    </ClCompile>
+    <ClCompile Include="Ranking_Database.cpp">
+      <Filter>01_Source Files\backend</Filter>
+    </ClCompile>
+    <ClCompile Include="scene.cpp">
+      <Filter>01_Source Files\Core</Filter>
+    </ClCompile>
+    <ClCompile Include="ui.cpp">
+      <Filter>01_Source Files\Core</Filter>
     </ClCompile>
   </ItemGroup>
   <ItemGroup>
-    <ClInclude Include="scene.h">
-      <Filter>Header Files</Filter>
+    <ClInclude Include="Buff.h">
+      <Filter>02_Header Files\Player</Filter>
     </ClInclude>
     <ClInclude Include="player.h">
-      <Filter>Header Files\Player</Filter>
+      <Filter>02_Header Files\Player</Filter>
     </ClInclude>
     <ClInclude Include="StageDefinition.h">
-      <Filter>Header Files\Stages</Filter>
+      <Filter>02_Header Files\Stages</Filter>
     </ClInclude>
     <ClInclude Include="StageRun.h">
-      <Filter>Header Files\Stages</Filter>
+      <Filter>02_Header Files\Stages</Filter>
     </ClInclude>
-    <ClInclude Include="TowerManager.h">
-      <Filter>Header Files\Towers</Filter>
+    <ClInclude Include="Enemy.h">
+      <Filter>02_Header Files\Stages</Filter>
     </ClInclude>
-    <ClInclude Include="ui.h">
-      <Filter>Header Files</Filter>
+    <ClInclude Include="LevelUp.h">
+      <Filter>02_Header Files\Observers</Filter>
     </ClInclude>
-    <ClInclude Include="font.h">
-      <Filter>Header Files</Filter>
-    </ClInclude>
-    <ClInclude Include="HWID.h">
-      <Filter>Header Files</Filter>
-    </ClInclude>
-    <ClInclude Include="Log.h">
-      <Filter>Header Files</Filter>
+    <ClInclude Include="Observer.h">
+      <Filter>02_Header Files\Observers</Filter>
     </ClInclude>
     <ClInclude Include="MenuBgm.h">
-      <Filter>Header Files\Audio</Filter>
+      <Filter>02_Header Files\Audio</Filter>
     </ClInclude>
     <ClInclude Include="Ttitle.h">
-      <Filter>Header Files\Scenes</Filter>
+      <Filter>02_Header Files\Scenes</Filter>
     </ClInclude>
     <ClInclude Include="Lobby.h">
-      <Filter>Header Files\Scenes</Filter>
+      <Filter>02_Header Files\Scenes</Filter>
     </ClInclude>
     <ClInclude Include="StageSelect.h">
-      <Filter>Header Files\Scenes</Filter>
+      <Filter>02_Header Files\Scenes</Filter>
     </ClInclude>
     <ClInclude Include="GamePlay.h">
-      <Filter>Header Files\Scenes</Filter>
+      <Filter>02_Header Files\Scenes</Filter>
     </ClInclude>
     <ClInclude Include="GameOver.h">
-      <Filter>Header Files\Scenes</Filter>
+      <Filter>02_Header Files\Scenes</Filter>
     </ClInclude>
     <ClInclude Include="GameClear.h">
-      <Filter>Header Files\Scenes</Filter>
+      <Filter>02_Header Files\Scenes</Filter>
     </ClInclude>
     <ClInclude Include="CharacterTuning.h">
-      <Filter>Header Files\Scenes</Filter>
+      <Filter>02_Header Files\Scenes</Filter>
+    </ClInclude>
+    <ClInclude Include="HWID.h">
+      <Filter>02_Header Files\Backend</Filter>
+    </ClInclude>
+    <ClInclude Include="Log.h">
+      <Filter>02_Header Files\Core</Filter>
     </ClInclude>
     <ClInclude Include="Ranking_Database.h">
-      <Filter>Header Files</Filter>
+      <Filter>02_Header Files\Backend</Filter>
+    </ClInclude>
+    <ClInclude Include="font.h">
+      <Filter>02_Header Files\Core</Filter>
+    </ClInclude>
+    <ClInclude Include="ui.h">
+      <Filter>02_Header Files\Core</Filter>
+    </ClInclude>
+    <ClInclude Include="scene.h">
+      <Filter>02_Header Files\Core</Filter>
     </ClInclude>
   </ItemGroup>
   <ItemGroup>
     <Font Include="assets\font\TitleFont.ttf">
-      <Filter>Assets\Font</Filter>
+      <Filter>03_Assets\Font</Filter>
     </Font>
+  </ItemGroup>
+  <ItemGroup>
+    <Text Include="memo.txt" />
   </ItemGroup>
 </Project>

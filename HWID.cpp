@@ -1,4 +1,4 @@
-#include "HWID.h"
+﻿#include "HWID.h"
 
 #ifndef WIN32_LEAN_AND_MEAN
 #define WIN32_LEAN_AND_MEAN
@@ -20,7 +20,7 @@
 
 namespace
 {
-	constexpr DWORD kRawSmbiosProvider = 0x52534D42u; // "RSMB"
+	constexpr DWORD kRawSmbiosProvider = 0x52534D42u;
 	constexpr size_t kSmbiosHeaderSize = 8;
 	constexpr size_t kSmbiosUuidOffset = 8;
 	constexpr size_t kSmbiosUuidSize = 16;

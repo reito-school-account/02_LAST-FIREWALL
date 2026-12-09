@@ -31,7 +31,7 @@ bool GamePlay_Enter(const GameData* data)
 
 SceneId GamePlay_Update(GameData* data, float deltaSeconds)
 {
-	if (Ui_IsBack() && stageRun.towers.phase != TowerBuildPhase::Placing)
+	if (Ui_IsBack() && stageRun.levelUp.phase != LevelUpPhase::Placing)
 	{
 		return SCENE_STAGE_SELECT;
 	}
@@ -51,5 +51,5 @@ SceneId GamePlay_Update(GameData* data, float deltaSeconds)
 
 void GamePlay_Draw(const GameData* data)
 {
-	StageRun_Draw(stageRun, data->endlessMode ? "エンドレスモード" : Stage_GetName(data->selectedStage));
+	StageRun_Draw(stageRun, data->endlessMode ? "スコアアタックモード" : Stage_GetName(data->selectedStage));
 }

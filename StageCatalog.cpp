@@ -5,6 +5,7 @@
 #include "ui.h"
 #include <stdio.h>
 #include <string.h>
+#include <string>
 
 namespace
 {
@@ -18,11 +19,11 @@ namespace
 	// ステージを増やすときは、CSVを作ってここにパスを書く。
 	const StageEntry STAGES[] = {
 		{ "BIOS GATE", "assets/stages/stage01.csv", 100 },
-		{ "カーネルウェイ", nullptr, 0 },
-		{ "OSロビー", nullptr, 0 },
-		{ "ルーター基地局", nullptr, 0 },
-		{ "サーバーセンター", nullptr, 0 },
-		{ "最後の壁", nullptr, 0 }
+		{ "カーネルウェイ", "assets/stages/stage02.csv", 110 },
+		{ "OSロビー", "assets/stages/stage03.csv", 120 },
+		{ "ルーター基地局", "assets/stages/stage04.csv", 130 },
+		{ "サーバーセンター", "assets/stages/stage05.csv", 140 },
+		{ "最後の壁", "assets/stages/stage06.csv", 150 }
 	};
 	static_assert(sizeof(STAGES) / sizeof(STAGES[0]) == STAGE_COUNT, "Stage count mismatch");
 
@@ -42,42 +43,59 @@ namespace
 			wave.spawns.push_back(EnemyKind::Brute);
 			return true;
 		default:
-			// TODO(human): V・R・B 以外の文字が書かれていたときの扱いを決める
+			// 打ち間違いに気づけるように失敗にする。全角文字は表示できないので ? にする。
+			Log_Error("Stage: %s line %d has an unknown enemy '%c'. Use half-width V, R or B.",
+				path, lineNumber, static_cast<unsigned char>(symbol) < 128 ? symbol : '?');
 			return false;
 		}
+	}
+
+	bool ReadLine(FILE* file, std::string& line)
+	{
+		line.clear();
+		char buffer[256];
+		while (fgets(buffer, sizeof(buffer), file) != nullptr)
+		{
+			line.append(buffer);
+			if (!line.empty() && line.back() == '\n') break;
+		}
+		return !line.empty();
 	}
 
 	// 1行が1ウェーブ: 準備秒,出現間隔,敵の並び
 	bool ReadWaves(FILE* file, const char* path, std::vector<StageWave>& waves)
 	{
-		char line[256];
-		for (int lineNumber = 1; fgets(line, sizeof(line), file) != nullptr; ++lineNumber)
+		std::string line;
+		for (int lineNumber = 1; ReadLine(file, line); ++lineNumber)
 		{
 			// Excelの「CSV UTF-8」で保存すると、先頭に目印(BOM)が付くので飛ばす。
-			const char* text = line;
+			const char* text = line.c_str();
 			if (strncmp(text, "\xEF\xBB\xBF", 3) == 0) text += 3;
 
 			// コメント行と空行（Excelが残す ",,," も含む）は読まない。
 			if (strchr("#,\r\n", text[0]) != nullptr) continue;
 
 			StageWave wave = {};
-			char symbols[256];
-			if (sscanf_s(text, "%f,%f, %255[^, \t\r\n]", &wave.preparationSeconds, &wave.spawnInterval,
-				symbols, static_cast<unsigned>(sizeof(symbols))) != 3 ||
+			int symbolsOffset = 0;
+			if (sscanf_s(text, "%f,%f, %n", &wave.preparationSeconds, &wave.spawnInterval,
+				&symbolsOffset) != 2 || symbolsOffset <= 0 ||
 				wave.preparationSeconds < 0.0f || wave.spawnInterval <= 0.0f)
 			{
 				Log_Error("Stage: %s line %d is not 'seconds,interval,enemies'.", path, lineNumber);
 				return false;
 			}
 
-			for (int i = 0; symbols[i] != '\0'; ++i)
+			const char* symbols = text + symbolsOffset;
+			const size_t symbolLength = strcspn(symbols, ", \t\r\n");
+			if (symbolLength == 0)
+			{
+				Log_Error("Stage: %s line %d is not 'seconds,interval,enemies'.", path, lineNumber);
+				return false;
+			}
+
+			for (size_t i = 0; i < symbolLength; ++i)
 			{
 				if (!AddEnemy(wave, symbols[i], path, lineNumber)) return false;
-			}
-			if (wave.spawns.empty())
-			{
-				Log_Error("Stage: %s line %d has no enemies.", path, lineNumber);
-				return false;
 			}
 			waves.push_back(wave);
 		}

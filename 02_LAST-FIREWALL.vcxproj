@@ -22,6 +22,11 @@
     <None Include=".gitattributes" />
     <None Include=".gitignore" />
     <None Include="assets\stages\stage01.csv" />
+    <None Include="assets\stages\stage02.csv" />
+    <None Include="assets\stages\stage03.csv" />
+    <None Include="assets\stages\stage04.csv" />
+    <None Include="assets\stages\stage05.csv" />
+    <None Include="assets\stages\stage06.csv" />
   </ItemGroup>
   <ItemGroup>
     <Content Include="assets\bgm\Menu_lobby_BGM.mp3">
@@ -32,13 +37,16 @@
     </Content>
   </ItemGroup>
   <ItemGroup>
+    <ClCompile Include="Buff.cpp" />
     <ClCompile Include="CharacterTuning.cpp" />
+    <ClCompile Include="Enemy.cpp" />
     <ClCompile Include="font.cpp" />
     <ClCompile Include="GameClear.cpp" />
     <ClCompile Include="GameOver.cpp" />
     <ClCompile Include="GamePlay.cpp" />
     <ClCompile Include="HWID.cpp" />
-    <ClCompile Include="TowerManager.cpp" />
+    <ClCompile Include="Observer.cpp" />
+    <ClCompile Include="LevelUp.cpp" />
     <ClCompile Include="Lobby.cpp" />
     <ClCompile Include="Log.cpp" />
     <ClCompile Include="main.cpp" />
@@ -53,13 +61,16 @@
     <ClCompile Include="ui.cpp" />
   </ItemGroup>
   <ItemGroup>
+    <ClInclude Include="Buff.h" />
     <ClInclude Include="CharacterTuning.h" />
+    <ClInclude Include="Enemy.h" />
     <ClInclude Include="font.h" />
     <ClInclude Include="GameClear.h" />
     <ClInclude Include="GameOver.h" />
     <ClInclude Include="GamePlay.h" />
     <ClInclude Include="HWID.h" />
-    <ClInclude Include="TowerManager.h" />
+    <ClInclude Include="Observer.h" />
+    <ClInclude Include="LevelUp.h" />
     <ClInclude Include="Lobby.h" />
     <ClInclude Include="Log.h" />
     <ClInclude Include="MenuBgm.h" />
@@ -74,6 +85,9 @@
   </ItemGroup>
   <ItemGroup>
     <Font Include="assets\font\TitleFont.ttf" />
+  </ItemGroup>
+  <ItemGroup>
+    <Text Include="memo.txt" />
   </ItemGroup>
   <PropertyGroup Label="Globals">
     <VCProjectVersion>17.0</VCProjectVersion>
