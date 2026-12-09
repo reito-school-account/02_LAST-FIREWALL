@@ -1,0 +1,4 @@
+# prepare_seconds,spawn_interval,enemies (V=Virus R=Runner B=Brute)
+3.0,1.25,VVVVVVVVVV
+4.0,1.00,RVVRVVRVRVVRVR
+4.0,0.85,BVRBVVRBRRVBVBRVRB

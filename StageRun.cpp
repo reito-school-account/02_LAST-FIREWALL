@@ -8,8 +8,6 @@
 
 namespace
 {
-	constexpr float RELAY_RANGE = 96.0f;
-	constexpr float RELAY_USE_DISTANCE = 45.0f;
 	constexpr float CORE_RADIUS = 26.0f;
 	constexpr float CLEAR_PICKUP_SECONDS = 3.0f;
 
@@ -57,17 +55,17 @@ namespace
 
 	const StageWave& CurrentWave(const StageRun& run)
 	{
-		return run.definition->waves[run.waveIndex % run.definition->waveCount];
+		return run.definition->waves[run.waveIndex % run.definition->waves.size()];
 	}
 
 	bool IsFinalWave(const StageRun& run)
 	{
-		return !run.endless && run.waveIndex + 1 == run.definition->waveCount;
+		return !run.endless && run.waveIndex + 1 == run.definition->waves.size();
 	}
 
 	bool IsWaveFinished(const StageRun& run)
 	{
-		return run.spawnIndex == CurrentWave(run).spawnCount && run.enemies.empty();
+		return run.spawnIndex == CurrentWave(run).spawns.size() && run.enemies.empty();
 	}
 
 	GSvector2 RandomSpawnPosition(const GSrect& arena, float enemyRadius)
@@ -97,40 +95,13 @@ namespace
 	{
 		const StageWave& wave = CurrentWave(run);
 		run.spawnTimer -= deltaSeconds;
-		while (run.spawnIndex < wave.spawnCount && run.spawnTimer <= 0.0f)
+		while (run.spawnIndex < wave.spawns.size() && run.spawnTimer <= 0.0f)
 		{
 			const EnemyKind kind = wave.spawns[run.spawnIndex++];
 			const EnemyStats stats = GetEnemyStats(kind);
 			const GSvector2 position = RandomSpawnPosition(run.arena, stats.radius);
 			run.enemies.push_back({ position, kind, stats.hp });
 			run.spawnTimer += wave.spawnInterval;
-		}
-	}
-
-	void UpdateRelays(StageRun& run, float deltaSeconds)
-	{
-		const bool pressed = gsGetKeyTrigger(GKEY_E) != FALSE;
-		size_t selected = run.relays.size();
-		float closest = RELAY_USE_DISTANCE * RELAY_USE_DISTANCE;
-
-		for (size_t i = 0; i < run.relays.size(); ++i)
-		{
-			StageRelay& relay = run.relays[i];
-			relay.activeSeconds -= deltaSeconds;
-			relay.cooldownSeconds -= deltaSeconds;
-			if (!pressed || relay.cooldownSeconds > 0.0f) continue;
-
-			const float distance = DistanceSquared(run.player.position, relay.position);
-			if (distance <= closest)
-			{
-				selected = i;
-				closest = distance;
-			}
-		}
-		if (selected < run.relays.size())
-		{
-			run.relays[selected].activeSeconds = 4.0f;
-			run.relays[selected].cooldownSeconds = 9.0f;
 		}
 	}
 
@@ -181,18 +152,6 @@ namespace
 		TowerManager_GrantPlacements(run.towers, levelsGained);
 	}
 
-	bool IsSlowedByRelay(const StageRun& run, GSvector2 position)
-	{
-		for (const StageRelay& relay : run.relays)
-		{
-			if (relay.activeSeconds > 0.0f && IsWithin(position, relay.position, RELAY_RANGE))
-			{
-				return true;
-			}
-		}
-		return false;
-	}
-
 	void AdvanceEnemy(StageEnemy& enemy, GSvector2 core, float travel)
 	{
 		const float distance = std::sqrt(DistanceSquared(enemy.position, core));
@@ -214,8 +173,7 @@ namespace
 			if (enemy.hp <= 0) continue;
 
 			const EnemyStats stats = GetEnemyStats(enemy.kind);
-			const float speed = IsSlowedByRelay(run, enemy.position) ? stats.speed * 0.35f : stats.speed;
-			AdvanceEnemy(enemy, run.core, speed * deltaSeconds);
+			AdvanceEnemy(enemy, run.core, stats.speed * deltaSeconds);
 
 			if (IsWithin(enemy.position, run.core, CORE_RADIUS + stats.radius))
 			{
@@ -269,31 +227,6 @@ namespace
 	{
 		const GSrect& bounds = run.arena;
 		Ui_Rect(bounds.left, bounds.top, bounds.right - bounds.left, bounds.bottom - bounds.top, &ARENA_COLOR);
-	}
-
-	void DrawRelays(const StageRun& run)
-	{
-		for (const StageRelay& relay : run.relays)
-		{
-			const GSvector2 position = relay.position;
-			if (relay.activeSeconds > 0.0f)
-			{
-				const GScolor field = { 0.30f, 1.0f, 0.69f, 0.45f };
-				DrawRing(position, RELAY_RANGE, field);
-			}
-			const GScolor& color = relay.cooldownSeconds <= 0.0f ? READY_COLOR : COLOR_GRAY;
-			DrawDisc(position, 12.0f, COLOR_PANEL);
-			DrawRing(position, 12.0f, color);
-			if (IsWithin(run.player.position, position, RELAY_USE_DISTANCE))
-			{
-				char hint[16];
-				if (relay.cooldownSeconds <= 0.0f)
-					std::snprintf(hint, sizeof(hint), "E");
-				else
-					std::snprintf(hint, sizeof(hint), "%.0f", std::ceil(relay.cooldownSeconds));
-				Ui_CenterText(position.x, position.y - 34.0f, 17, hint, &color);
-			}
-		}
 	}
 
 	void DrawCore(const StageRun& run)
@@ -385,7 +318,7 @@ namespace
 		}
 		else
 		{
-			std::snprintf(text, sizeof(text), "WAVE %zu / %zu", run.waveIndex + 1, run.definition->waveCount);
+			std::snprintf(text, sizeof(text), "WAVE %zu / %zu", run.waveIndex + 1, run.definition->waves.size());
 		}
 		Ui_CenterText(waveCenter, margin + 4.0f * scale, static_cast<int>(19.0f * scale) + 1, text, &COLOR_CYAN);
 		const StageWave& wave = CurrentWave(run);
@@ -399,7 +332,7 @@ namespace
 		}
 		else
 		{
-			const size_t remaining = wave.spawnCount - run.spawnIndex + run.enemies.size();
+			const size_t remaining = wave.spawns.size() - run.spawnIndex + run.enemies.size();
 			std::snprintf(text, sizeof(text), "残り %u 体", static_cast<unsigned>(remaining));
 		}
 		Ui_CenterText(waveCenter, margin + 27.0f * scale, bodySize, text, &COLOR_WHITE);
@@ -409,7 +342,7 @@ namespace
 		DrawHp(centerX, hpY + 5.0f * scale, scale, "中央コア", run.coreHp, run.definition->coreHp, COLOR_CYAN);
 		DrawHp(centerX, hpY + 40.0f * scale, scale, PLAYER_NAME, run.player.hp, run.player.stats.maxHp, READY_COLOR);
 		Ui_CenterText(centerX, height - 26.0f * scale, bodySize,
-			"WASD／矢印：移動　Space／Z：攻撃　E：中継機　ESC：戻る", &COLOR_WHITE);
+			"WASD／矢印：移動　Space／Z：攻撃　ESC：戻る", &COLOR_WHITE);
 	}
 }
 
@@ -423,11 +356,6 @@ void StageRun_Begin(StageRun& run, const StageDefinition& definition, PlayerStat
 	run.coreHp = definition.coreHp;
 	run.clearPickupSeconds = CLEAR_PICKUP_SECONDS;
 	run.spawnTimer = definition.waves[0].preparationSeconds;
-	run.relays.resize(definition.relayCount);
-	for (size_t i = 0; i < run.relays.size(); ++i)
-	{
-		run.relays[i].position = definition.relayPositions[i];
-	}
 	Player_Reset(run.player, definition.playerSpawn, stats);
 }
 
@@ -444,7 +372,6 @@ void StageRun_Resize(StageRun& run, int width, int height)
 
 	resizePosition(run.core);
 	resizePosition(run.player.position);
-	for (StageRelay& relay : run.relays) resizePosition(relay.position);
 	for (StageEnemy& enemy : run.enemies) resizePosition(enemy.position);
 	for (GSvector2& position : run.experienceDrops) resizePosition(position);
 	for (TowerPlacementRequest& request : run.towers.placementRequests) resizePosition(request.position);
@@ -468,7 +395,6 @@ StageResult StageRun_Update(StageRun& run, float deltaSeconds)
 	CollectExperienceDrops(run);
 	if (run.towers.phase != TowerBuildPhase::Inactive) return StageResult::Playing;
 
-	UpdateRelays(run, deltaSeconds);
 	run.attackEffectSeconds -= deltaSeconds;
 	run.coreHitSeconds -= deltaSeconds;
 	SpawnEnemies(run, deltaSeconds);
@@ -494,7 +420,6 @@ StageResult StageRun_Update(StageRun& run, float deltaSeconds)
 void StageRun_Draw(const StageRun& run, const char* stageName)
 {
 	DrawArena(run);
-	DrawRelays(run);
 	DrawCore(run);
 	DrawExperienceDrops(run);
 	DrawEnemies(run);

@@ -1,25 +1,94 @@
-#include "StageDefinition.h"
+﻿#include "StageDefinition.h"
 
-#include "Stage01.h"
+#include "Log.h"
 #include "scene.h"
+#include "ui.h"
+#include <stdio.h>
+#include <string.h>
 
 namespace
 {
 	struct StageEntry
 	{
 		const char* name;
-		const StageDefinition* definition;
+		const char* wavePath;
+		int coreHp;
 	};
 
+	// ステージを増やすときは、CSVを作ってここにパスを書く。
 	const StageEntry STAGES[] = {
-		{ "BIOS GATE", &BIOS_DISPOSAL_STAGE },
-		{ "カーネルウェイ", nullptr },
-		{ "OSロビー", nullptr },
-		{ "ルーター基地局", nullptr },
-		{ "サーバーセンター", nullptr },
-		{ "最後の壁", nullptr }
+		{ "BIOS GATE", "assets/stages/stage01.csv", 100 },
+		{ "カーネルウェイ", nullptr, 0 },
+		{ "OSロビー", nullptr, 0 },
+		{ "ルーター基地局", nullptr, 0 },
+		{ "サーバーセンター", nullptr, 0 },
+		{ "最後の壁", nullptr, 0 }
 	};
 	static_assert(sizeof(STAGES) / sizeof(STAGES[0]) == STAGE_COUNT, "Stage count mismatch");
+
+	// CSVの1文字を敵に変換して wave に追加する。
+	// false を返すと、このステージは読み込み失敗になる。
+	bool AddEnemy(StageWave& wave, char symbol, const char* path, int lineNumber)
+	{
+		switch (symbol)
+		{
+		case 'V':
+			wave.spawns.push_back(EnemyKind::Virus);
+			return true;
+		case 'R':
+			wave.spawns.push_back(EnemyKind::Runner);
+			return true;
+		case 'B':
+			wave.spawns.push_back(EnemyKind::Brute);
+			return true;
+		default:
+			// TODO(human): V・R・B 以外の文字が書かれていたときの扱いを決める
+			return false;
+		}
+	}
+
+	// 1行が1ウェーブ: 準備秒,出現間隔,敵の並び
+	bool ReadWaves(FILE* file, const char* path, std::vector<StageWave>& waves)
+	{
+		char line[256];
+		for (int lineNumber = 1; fgets(line, sizeof(line), file) != nullptr; ++lineNumber)
+		{
+			// Excelの「CSV UTF-8」で保存すると、先頭に目印(BOM)が付くので飛ばす。
+			const char* text = line;
+			if (strncmp(text, "\xEF\xBB\xBF", 3) == 0) text += 3;
+
+			// コメント行と空行（Excelが残す ",,," も含む）は読まない。
+			if (strchr("#,\r\n", text[0]) != nullptr) continue;
+
+			StageWave wave = {};
+			char symbols[256];
+			if (sscanf_s(text, "%f,%f, %255[^, \t\r\n]", &wave.preparationSeconds, &wave.spawnInterval,
+				symbols, static_cast<unsigned>(sizeof(symbols))) != 3 ||
+				wave.preparationSeconds < 0.0f || wave.spawnInterval <= 0.0f)
+			{
+				Log_Error("Stage: %s line %d is not 'seconds,interval,enemies'.", path, lineNumber);
+				return false;
+			}
+
+			for (int i = 0; symbols[i] != '\0'; ++i)
+			{
+				if (!AddEnemy(wave, symbols[i], path, lineNumber)) return false;
+			}
+			if (wave.spawns.empty())
+			{
+				Log_Error("Stage: %s line %d has no enemies.", path, lineNumber);
+				return false;
+			}
+			waves.push_back(wave);
+		}
+
+		if (waves.empty())
+		{
+			Log_Error("Stage: %s has no waves.", path);
+			return false;
+		}
+		return true;
+	}
 }
 
 const char* Stage_GetName(int stageIndex)
@@ -28,8 +97,34 @@ const char* Stage_GetName(int stageIndex)
 	return STAGES[stageIndex].name;
 }
 
-const StageDefinition* Stage_GetDefinition(int stageIndex)
+bool Stage_IsAvailable(int stageIndex)
 {
-	if (stageIndex < 0 || stageIndex >= STAGE_COUNT) return nullptr;
-	return STAGES[stageIndex].definition;
+	return stageIndex >= 0 && stageIndex < STAGE_COUNT && STAGES[stageIndex].wavePath != nullptr;
+}
+
+const StageDefinition* Stage_Load(int stageIndex)
+{
+	// 同時に遊ぶステージは1つなので、読み込み先も1つでよい。
+	static StageDefinition loadedStage;
+	if (!Stage_IsAvailable(stageIndex)) return nullptr;
+	const StageEntry& entry = STAGES[stageIndex];
+
+	FILE* file = nullptr;
+	if (fopen_s(&file, entry.wavePath, "r") != 0 || file == nullptr)
+	{
+		Log_Error("Stage: could not open %s.", entry.wavePath);
+		return nullptr;
+	}
+
+	std::vector<StageWave> waves;
+	const bool succeeded = ReadWaves(file, entry.wavePath, waves);
+	fclose(file);
+	if (!succeeded) return nullptr;
+
+	loadedStage.arena = { 0, 0, SCREEN_WIDTH, SCREEN_HEIGHT };
+	loadedStage.core = { SCREEN_WIDTH / 2.0f, SCREEN_HEIGHT / 2.0f };
+	loadedStage.playerSpawn = { 600, 405 };
+	loadedStage.coreHp = entry.coreHp;
+	loadedStage.waves = waves;
+	return &loadedStage;
 }

@@ -22,7 +22,7 @@ namespace
 
 	bool CanDeploy(const GameData* data, int stage)
 	{
-		return Stage_GetDefinition(stage) != nullptr && (stage == 0 || data->stageCleared[stage - 1] != 0);
+		return Stage_IsAvailable(stage) && (stage == 0 || data->stageCleared[stage - 1] != 0);
 	}
 
 	float StageWorldY(int stage)
@@ -84,7 +84,7 @@ namespace
 
 		const char* status = nullptr;
 		if (data->stageCleared[stage]) status = "CLEAR";
-		else if (Stage_GetDefinition(stage) == nullptr) status = "開発中";
+		else if (!Stage_IsAvailable(stage)) status = "開発中";
 		else if (!playable) status = "前のステージで解放";
 		if (status != nullptr)
 		{

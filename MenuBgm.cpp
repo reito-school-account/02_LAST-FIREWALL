@@ -20,6 +20,7 @@ namespace
 	constexpr wchar_t STAGE_SELECT_BGM[] = L"StageSelect.mp3";
 	constexpr float MENU_VOLUME = 0.65f; // 0.0が無音、1.0が元の音量
 	constexpr float FADE_OUT_SECONDS = 1.0f;
+	constexpr float TRACK_SWITCH_FADE_SECONDS = 0.2f;
 
 	struct Playback
 	{
@@ -156,9 +157,11 @@ void MenuBgm_Update(BgmTrack requestedTrack, float deltaSeconds)
 
 	if (playingTrack != requestedTrack)
 	{
-		if (fadeRemaining <= 0.0f) fadeRemaining = FADE_OUT_SECONDS;
+		const float fadeDuration = requestedTrack == BgmTrack::None
+			? FADE_OUT_SECONDS : TRACK_SWITCH_FADE_SECONDS;
+		if (requestChanged || fadeRemaining <= 0.0f) fadeRemaining = fadeDuration;
 		fadeRemaining = std::fmax(0.0f, fadeRemaining - deltaSeconds);
-		if (fadeRemaining <= 0.0f || !SetVolume(MENU_VOLUME * fadeRemaining / FADE_OUT_SECONDS))
+		if (fadeRemaining <= 0.0f || !SetVolume(MENU_VOLUME * fadeRemaining / fadeDuration))
 		{
 			Stop();
 		}

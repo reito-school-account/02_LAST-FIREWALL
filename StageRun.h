@@ -20,13 +20,6 @@ struct StageEnemy
 	int hp;
 };
 
-struct StageRelay
-{
-	GSvector2 position;
-	float activeSeconds;
-	float cooldownSeconds;
-};
-
 struct StageRun
 {
 	const StageDefinition* definition;
@@ -37,7 +30,6 @@ struct StageRun
 	TowerManager towers;
 	std::vector<StageEnemy> enemies;
 	std::vector<GSvector2> experienceDrops;
-	std::vector<StageRelay> relays;
 	int coreHp;
 	size_t waveIndex;
 	size_t spawnIndex;

@@ -19,7 +19,7 @@ void GamePlay_Resize(int width, int height)
 bool GamePlay_Enter(const GameData* data)
 {
 	if (data->endlessMode && !data->stageCleared[0]) return false;
-	const StageDefinition* definition = Stage_GetDefinition(data->selectedStage);
+	const StageDefinition* definition = Stage_Load(data->selectedStage);
 	if (definition == nullptr) return false;
 
 	const PlayerStats stats = Player_MakeStats(data->upgradeLevel[UPGRADE_HP],

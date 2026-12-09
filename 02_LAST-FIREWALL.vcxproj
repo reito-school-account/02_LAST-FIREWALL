@@ -21,6 +21,7 @@
   <ItemGroup>
     <None Include=".gitattributes" />
     <None Include=".gitignore" />
+    <None Include="assets\stages\stage01.csv" />
   </ItemGroup>
   <ItemGroup>
     <Content Include="assets\bgm\Menu_lobby_BGM.mp3">
@@ -45,7 +46,6 @@
     <ClCompile Include="player.cpp" />
     <ClCompile Include="Ranking_Database.cpp" />
     <ClCompile Include="scene.cpp" />
-    <ClCompile Include="Stage01.cpp" />
     <ClCompile Include="StageCatalog.cpp" />
     <ClCompile Include="StageRun.cpp" />
     <ClCompile Include="StageSelect.cpp" />
@@ -66,7 +66,6 @@
     <ClInclude Include="player.h" />
     <ClInclude Include="Ranking_Database.h" />
     <ClInclude Include="scene.h" />
-    <ClInclude Include="Stage01.h" />
     <ClInclude Include="StageDefinition.h" />
     <ClInclude Include="StageRun.h" />
     <ClInclude Include="StageSelect.h" />
@@ -205,6 +204,12 @@
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
   <Target Name="CopyBgmAssets" AfterTargets="Build">
     <Copy SourceFiles="@(Content-&gt;WithMetadataValue('CopyAsBgm', 'true'))" DestinationFolder="$(TargetDir)assets\bgm" SkipUnchangedFiles="true" />
+  </Target>
+  <Target Name="CopyStageData" AfterTargets="Build">
+    <ItemGroup>
+      <StageCsv Include="$(ProjectDir)assets\stages\*.csv" />
+    </ItemGroup>
+    <Copy SourceFiles="@(StageCsv)" DestinationFolder="$(TargetDir)assets\stages" SkipUnchangedFiles="true" />
   </Target>
   <ImportGroup Label="ExtensionTargets">
   </ImportGroup>

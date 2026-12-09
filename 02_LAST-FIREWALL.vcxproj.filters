@@ -48,6 +48,9 @@
     <Filter Include="Assets\BGM">
       <UniqueIdentifier>{51CA8D61-C007-4D2A-80E1-A7AC4225A5BB}</UniqueIdentifier>
     </Filter>
+    <Filter Include="Assets\Stages">
+      <UniqueIdentifier>{6E1B7C2A-9D34-4F58-A0C1-2B7E5D8F9A13}</UniqueIdentifier>
+    </Filter>
     <Filter Include="Assets\Font">
       <UniqueIdentifier>{c830447b-3182-45cf-b4c9-2c9aaaa289a0}</UniqueIdentifier>
     </Filter>
@@ -55,6 +58,9 @@
   <ItemGroup>
     <None Include=".gitattributes" />
     <None Include=".gitignore" />
+    <None Include="assets\stages\stage01.csv">
+      <Filter>Assets\Stages</Filter>
+    </None>
   </ItemGroup>
   <ItemGroup>
     <Content Include="assets\bgm\Menu_lobby_BGM.mp3">
@@ -76,9 +82,6 @@
     </ClCompile>
     <ClCompile Include="player.cpp">
       <Filter>Source Files\Player</Filter>
-    </ClCompile>
-    <ClCompile Include="Stage01.cpp">
-      <Filter>Source Files\Stages</Filter>
     </ClCompile>
     <ClCompile Include="StageCatalog.cpp">
       <Filter>Source Files\Stages</Filter>
@@ -132,9 +135,6 @@
     </ClInclude>
     <ClInclude Include="player.h">
       <Filter>Header Files\Player</Filter>
-    </ClInclude>
-    <ClInclude Include="Stage01.h">
-      <Filter>Header Files\Stages</Filter>
     </ClInclude>
     <ClInclude Include="StageDefinition.h">
       <Filter>Header Files\Stages</Filter>
